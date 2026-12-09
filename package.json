@@ -1,0 +1,29 @@
+{
+  "name": "primesales360-playwright",
+  "version": "1.0.0",
+  "description": "Playwright + TypeScript automation for PRimeSales360 CRM",
+  "scripts": {
+    "test": "playwright test",
+    "test:chrome": "playwright test --project=chromium",
+    "test:edge": "playwright test --project=edge",
+    "report": "playwright show-report"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Simran-Tamrakar7/PrimeSales360-Playwright.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Simran-Tamrakar7/PrimeSales360-Playwright/issues"
+  },
+  "homepage": "https://github.com/Simran-Tamrakar7/PrimeSales360-Playwright#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "dotenv": "^18.0.10",
+    "typescript": "^7.0.2"
+  }
+}

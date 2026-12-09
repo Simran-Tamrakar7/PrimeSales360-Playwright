@@ -1,0 +1,50 @@
+// HR & Admin module pages
+import { BasePage, SubPage } from './BasePage';
+
+export class HrAdminPage extends BasePage {
+  // Sidebar module name
+  static readonly moduleName = 'HR & Admin';
+
+  // Pages under this module (title = breadcrumb text)
+  static readonly subPages: SubPage[] = [
+    { menu: ['Administration', 'TADA & Leave', 'Travel Category'], path: '/travel-category', title: 'Travel Category' },
+    { menu: ['Administration', 'TADA & Leave', 'Travel Expense Category'], path: '/travel-expense-category', title: 'Travel Expense Category' },
+    { menu: ['Administration', 'TADA & Leave', 'Approval Modify'], path: '/approved/lists', title: 'Approved Lists' },
+    { menu: ['Administration', 'TADA & Leave', 'Special Approval'], path: '/user/special/approval', title: 'Special Approval' },
+    { menu: ['Administration', 'TADA & Leave', 'User Leaves'], path: '/user/leaves', title: 'User Leave Lists' },
+    { menu: ['Administration', 'TADA & Leave', 'Users Leave Balance'], path: '/users/leave/balance', title: 'User Leave Balance' },
+    { menu: ['Administration', 'TADA & Leave', 'TADA Report'], path: '/tada/monthly-report', title: 'Monthly Report' },
+    { menu: ['Administration', 'TADA & Leave', 'Other Expenses'], path: '/monthly-user-expenses', title: 'User Expenses' },
+    { menu: ['Administration', 'TADA & Leave', 'TADA Dashboard'], path: '/tada/compiled-report', title: 'Compiled Report' },
+    { menu: ['Administration', 'TADA & Leave', 'Monthly Allowance'], path: '/monthly-allowance', title: 'Monthly Allowance' },
+    { menu: ['Administration', 'TADA & Leave', 'Annual Allowance Report'], path: '/monthly-allowance/annual-report', title: 'Annual Summary' },
+    { menu: ['Administration', 'TADA & Leave', 'TADA Summary'], path: '/tada/summary', title: 'Tada Summary' },
+    { menu: ['Administration', 'TADA & Leave', 'CM DCM Tada Report'], path: '/tada/report/cm-dcm', title: 'Tada' },
+    { menu: ['Administration', 'TADA & Leave', 'Reset Leaves'], path: '/tada/leave/counters', title: 'Reset User Leaves' },
+    { menu: ['Administration', 'TADA & Leave', 'User Overtime'], path: '/user/overtime/details', title: 'User Overtime' },
+    { menu: ['Administration', 'SESO Activities Map'], path: '/seo/visit/summary', title: 'SEO Visit Summary' },
+    { menu: ['Administration', 'Outlet Names'], path: '/define/shop/name', title: 'Shops' },
+    { menu: ['Administration', 'SESO Areas'], path: '/set/all/area/routes', title: 'User Area' },
+    { menu: ['Report', 'Admin reports'], path: '/mgmt/stock/report', title: 'Sales Stock Report' },
+    { menu: ['Virtual Library', 'Book Category'], path: '/book-category', title: 'All Categories' },
+    { menu: ['Virtual Library', 'Books'], path: '/virtual-library', title: 'Book Lists' },
+    { menu: ['Virtual Library', 'Requested Books'], path: '/virtual-library/request/list', title: 'User Book Request' },
+    { menu: ['HR & Admin Setup', 'General Settings'], path: '/admin/general-setting', title: 'General Settings' },
+    { menu: ['HR & Admin Setup', 'Expense Type'], path: '/expense-type', title: 'Expense Type' },
+    { menu: ['HR & Admin Setup', 'Set Holidays'], path: '/admin/holidays', title: 'Holiday List' },
+    { menu: ['HR & Admin Setup', 'Monthly User Expenses'], path: '/monthly-user-expenses', title: 'User Expenses' },
+    { menu: ['HR & Admin Setup', 'Bank Names'], path: '/define/bank/names', title: 'Bank Names' },
+    { menu: ['HR & Admin Setup', 'Web Attendance'], path: '/apply/web/attendance', title: 'Web Attendance' },
+    { menu: ['HR & Admin Setup', 'User Roles'], path: '/define/roles', title: 'User Roles' },
+    { menu: ['HR & Admin Setup', 'Roles Allowances'], path: '/define/role/allowances', title: 'User Role Allowances' },
+    { menu: ['HR & Admin Setup', 'Department Names'], path: '/department/names', title: 'Department Name List' },
+    { menu: ['HR & Admin Setup', 'Organization Grades'], path: '/organization/grade/names', title: 'Grade Lists' },
+    { menu: ['HR & Admin Setup', 'Department Allowances'], path: '/define/department/allowances', title: 'Grade Allowances' },
+    { menu: ['HR & Admin Setup', 'Department Expenses'], path: '/define/department/expenses', title: 'Department Expenses' },
+    { menu: ['HR & Admin Setup', 'Web Users'], path: '/define/users', title: 'Users' },
+    { menu: ['HR & Admin Setup', 'Company Names'], path: '/company/names', title: 'Company Name List' },
+    { menu: ['HR & Admin Setup', 'Company Branches'], path: '/company/branches', title: 'Company Branch List' },
+    { menu: ['HR & Admin Setup', 'Certificate Request'], path: '/employees/certificate/request', title: 'Employee Certificate Request' },
+    { menu: ['HR & Admin Setup', 'FAQS'], path: '/faqs', title: 'Frequently Asked Questions List' },
+  ];
+}

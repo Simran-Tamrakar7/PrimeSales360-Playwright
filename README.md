@@ -1,0 +1,83 @@
+# PRimeSales360 – Playwright Automation
+
+UI and functional test automation for the PrimeSales360 CRM (UAT: https://uat-crm.prime.com.np/), written in TypeScript with Playwright and the Page Object Model.
+
+## What is covered
+
+- **Login**: page fields, valid login, wrong credentials, empty fields, redirect when logged out.
+- **Dashboard**: welcome message, sidebar, all widgets, logout.
+- **Every sidebar module**: each menu page opens by URL with the correct breadcrumb and no server error, and the sidebar menu navigation works.
+- Menu items with no URL are reported as failing tests (Collection Management, parts of Store Management and Factory).
+
+## Installation
+
+```bash
+npm install
+npx playwright install chromium
+```
+
+Microsoft Edge must be installed on the machine to run the `edge` project.
+
+## Environment variables
+
+Copy `.env.example` to `.env` and fill in the credentials:
+
+```
+PLAYWRIGHT_BASE_URL=https://uat-crm.prime.com.np/
+APP_USERNAME=your_username
+APP_PASSWORD="your_password"
+```
+
+Keep the password in quotes if it contains `#`. `.env` is git-ignored, so never commit it.
+
+## Folder structure
+
+```
+fixtures/testFixtures.ts      Custom fixtures (loginPage, dashboardPage, loggedOut)
+PageObjects/
+  BasePage.ts                 Shared locators/actions: open page, sidebar menu, breadcrumb
+  LoginPage.ts                Login locators and actions
+  DashboardPage.ts            Dashboard widgets and logout
+  <Module>Page.ts             One file per sidebar module with its pages
+tests/
+  auth.setup.ts               Logs in once and saves the session
+  login.spec.ts               Login tests
+  dashboard.spec.ts           Dashboard tests
+  <module>.spec.ts            One spec per module Page Object
+utils/
+  testData.ts                 Credentials (from .env) and expected messages
+  commonFunctions.ts          Shared page checks used by module specs
+playwright.config.ts          Chrome + Edge, headed, screenshots and traces always on
+```
+
+## How login works
+
+`tests/auth.setup.ts` logs in once with `LoginPage` and saves the session to `playwright/.auth/user.json`. The Chrome and Edge projects reuse that session, so protected tests start already logged in. Tests that must start logged out use `test.use(loggedOut)`.
+
+## Running tests
+
+```bash
+npx playwright test                         # all tests, Chrome + Edge
+npx playwright test --headed                # headed (already the default)
+npx playwright test --ui                    # UI mode
+npx playwright test tests/login.spec.ts     # one file
+npx playwright test --project=chromium      # Chrome only
+npx playwright test --project=edge          # Edge only
+npx playwright show-report                  # open HTML report
+```
+
+Run against another environment:
+
+```bash
+PLAYWRIGHT_BASE_URL=https://other-host/ npx playwright test
+```
+
+## Reports, screenshots and traces
+
+Every test, passed or failed, gets a screenshot and a trace. Both are attached to the HTML report (`npx playwright show-report`). Open a trace with `npx playwright show-trace <path-to-trace.zip>`.
+
+## Adding a new module
+
+1. Create `PageObjects/NewModulePage.ts` extending `BasePage`. Set `moduleName` (the sidebar text) and `subPages` (menu path, URL, breadcrumb title).
+2. Create `tests/new-module.spec.ts`. Import the Page Object and loop over `subPages` with `verifyPageOpens`, the same way the other module specs do.
+3. Put locators and actions in the Page Object, and assertions in the spec.
