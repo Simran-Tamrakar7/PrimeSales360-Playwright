@@ -9,8 +9,8 @@ This file records what the end-to-end suite tests, the safety rules agreed for t
 | Writing data | **Setup / master lists only.** No orders, stock, cheques, excise, TADA or approvals. |
 | Test records | Named `QA-AUTO <list> <timestamp>`. Each run deletes its own records, and a clean-up step removes anything a failed test left behind. |
 | Approve / reject | Only on records the tests create. Approvals only exist for orders, TADA and stock, which are out of scope, so approvals are **NOT TESTED**. |
-| Permissions | Tests may create a QA-AUTO user with a limited role, use it, then delete it. *(not built yet)* |
-| Password change | Only on that QA-AUTO user, never on superadmin. *(not built yet)* |
+| Permissions | Tests create a QA-AUTO role and user with limited access, use them, then delete them (`tests/permissions.spec.ts`). |
+| Password change | Only on that QA-AUTO user, never on superadmin. |
 | Server load | `workers: 2` in `playwright.config.ts`, and the keyword search reads one page at a time. The UAT server returned **502 Bad Gateway** when several jobs ran in parallel. |
 | Virtual Library | **Skipped on request.** See bug 1. |
 
@@ -81,6 +81,24 @@ Notes on how the checks work:
 - Some lists put the "#" number in a `<th>` cell, so `cell()` counts both `td` and `th`.
 - Some server lists show a "No data available in table" row when empty; it is not counted as a record.
 
+## Permissions (temporary QA-AUTO user)
+
+`tests/permissions.spec.ts` with `PageObjects/UserAccessPage.ts` (User Roles, Web Users, Profile > Change Password). Steps run in order, one browser only (Chrome): access rules are checked by the server, and running in two browsers at once would create two users.
+
+1. Super admin creates role `QA-AUTO Role <run id>` with only these permissions: `dashboard`, `hr and admin`, `hr-admin-setup`, `bank-list`.
+2. Super admin creates user `qa-auto-<run id>` with that role. The password is made from the run id; the user is deleted at the end, so it is never a real account.
+3. The QA user logs in and sees "Welcome QA-AUTO User ...".
+4. The sidebar should not show modules the role has no permission for (LMS, Reports, Approval, Cheque, Factory, ...).
+5. Every link in the QA user's sidebar should open (no 403).
+6. The allowed page (Bank Names) opens.
+7. Pages outside the role (Cheques, Web Users, User Roles, General Settings, Distributor, Factory Order Report, Travel Category, Give Away) should show the 403 page or send the user away.
+8. The QA user changes their password on the Profile page. The new password logs in; the old one is refused.
+9. Clean-up (always runs): delete the user, then the role, and check both are gone.
+
+Result (Chrome, 2 runs, same result): **7 PASS, 3 FAIL**. The 3 failures are bugs 7 and 8. Login, the allowed page, the 403 page for 5 of 8 pages, password change and clean-up all work. Checked after the run: no QA-AUTO user or role left.
+
+Not tested: **Forgot password**. The "Forgot Password?" link on the login page goes to `/` (bug 9), so there is no flow to test. Session timeout is not tested either: it needs a long idle wait on UAT.
+
 ## Bugs found
 
 | # | Module / page | Bug | Steps | Expected | Actual | Severity |
@@ -90,6 +108,10 @@ Notes on how the checks work:
 | 3 | HR & Admin > Setup > Department Names | Edit form is empty and has the wrong title | Click Edit on any department | Form shows the department name and parent | Title says "Edit Company Name" and the fields are empty. The edit script was copied from Company Names. In a probe run, saving the edit added a new record instead of updating the original. | High |
 | 4 | Collection Management, Store Management, Factory | 8 menu items have no link | Click e.g. Collection Management > Cash | Page opens | Nothing happens (`href=""`) | Medium |
 | 6 | HR & Admin > Setup > Web Users | Search by full name finds nothing | Type the Full Name shown in the list ("super admin") in Search and press Enter | That user is listed | No rows. Searching one word ("admin") works, so the search probably checks first and last name separately. | Low |
+| 7 | General Settings, Distributor, Travel Category | Pages open for a user without permission | Log in as a user whose role only has dashboard + Bank Names; open `/admin/general-setting`, `/distributor`, `/travel-category` | 403 page, like `/cheques` or `/define/users` | All three open (HTTP 200) and show their data. General Settings is the most serious: it holds system settings. | High |
+| 8 | Sidebar (all users with limited roles) | Sidebar shows pages the user cannot open | Same user: look at the sidebar and click its links | Only permitted modules and pages are shown | "Approval" is shown without any approval permission. These links return 403: `/seo/visit/summary`, `/define/shop/name`, `/set/all/area/routes`, `/define/roles`, `/define/users` | Medium |
+| 9 | Login page | "Forgot Password?" does nothing | Click "Forgot Password?" | Password reset page | The link points to `/`, which goes back to the login page | Low |
+| 10 | Profile | Password change success shown as a warning; unused template sections | Change the password on Profile | A "Success!" message | Message says "Warning! password updated successfully". The page also shows a "Your email is not confirmed" banner and template sections (Bio, Twitter, Facebook, ...) whose forms go nowhere (`action="#"`) | Low |
 | 5 | Field Sales > Setup > Give Away | No message after saving | Add or edit a Give Away item and submit | "Success!" message, as on other setup lists | The record is saved, but no message is shown | Low |
 
 ## Not tested yet
@@ -97,7 +119,7 @@ Notes on how the checks work:
 - The other ~60 pop-up forms found by the page inventory: Sales Person, Staffs, Outlet Names, Web Users, User Roles, Company Names / Branches, FAQs (rich-text editor), Expense Type (no delete, only Mark Inactive), Organization Grades (server pagination), and more.
 - Search and page tests on the remaining list pages, and report filters (date range, company, province). Column sorting is turned off app-wide, so it cannot be tested.
 - Tabs, pop-up close and cancel behaviour, and export / download files.
-- Permission tests with a QA-AUTO user, and password change.
+- Forgot password (link is broken, bug 9) and session timeout.
 - Workflows: approvals and order verification (out of the agreed scope).
 - UI checks at mobile size.
 

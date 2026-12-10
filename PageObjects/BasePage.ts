@@ -154,15 +154,17 @@ export class BasePage {
   async showAllRows() {
     await this.page.waitForLoadState('load');
     // The table script adds the "Show entries" box after load; lists without it have nothing to do
-    const hasPageSize = await this.pageSizeSelect.waitFor({ timeout: 10000 }).then(() => true, () => false);
+    // (first table only: some pages, like User Roles, have two)
+    const pageSize = this.pageSizeSelect.first();
+    const hasPageSize = await pageSize.waitFor({ timeout: 10000 }).then(() => true, () => false);
     if (!hasPageSize) return;
 
-    const options = await this.pageSizeSelect.locator('option').evaluateAll(opts => opts.map(o => (o as HTMLOptionElement).value));
+    const options = await pageSize.locator('option').evaluateAll(opts => opts.map(o => (o as HTMLOptionElement).value));
     const largest = options[options.length - 1];
     // Retry until the table really shows the larger page (first change can be lost while the table starts)
     await expect(async () => {
-      await this.pageSizeSelect.selectOption(largest);
-      await expect(this.tableInfo).not.toHaveText(/ to 10 of (1[1-9]|[2-9]\d|\d{3,})/, { timeout: 1000 });
+      await pageSize.selectOption(largest);
+      await expect(this.tableInfo.first()).not.toHaveText(/ to 10 of (1[1-9]|[2-9]\d|\d{3,})/, { timeout: 1000 });
     }).toPass({ timeout: 15000 });
   }
 

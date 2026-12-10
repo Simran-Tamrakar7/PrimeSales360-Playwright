@@ -10,6 +10,7 @@ UI and functional test automation for the PrimeSales360 CRM (UAT: https://uat-cr
 - Menu items with no URL are reported as failing tests (Collection Management, parts of Store Management and Factory).
 - **Add / edit / delete** on setup lists (Bank Names, Travel Expense Category, Travel Category, Department Names, Give Away): empty-form validation, create, edit + reload, delete with confirmation. Test records are named `QA-AUTO ...` and always cleaned up.
 - **Search, page size and pagination** on 10 list pages (read-only): search, no-match search, Show entries, Next / Previous, server-side search and `?page=2` links. Column sorting is turned off in the app, so it is reported as NOT TESTED.
+- **Permissions**: a temporary QA-AUTO role and user check the sidebar, allowed and blocked pages (403) and password change, then are deleted. Runs in Chrome only.
 - Scope, safety rules, bugs found and what is not tested yet: [docs/E2E_TESTING.md](docs/E2E_TESTING.md).
 - **Keyword search** (separate run): finds every exact and similar occurrence of a company name across all pages, tables, pagination, dropdowns and modals, and saves one Excel report. See [docs/KEYWORD_SEARCH.md](docs/KEYWORD_SEARCH.md).
 
@@ -42,6 +43,7 @@ PageObjects/
   BasePage.ts                 Shared locators/actions: open page, sidebar menu, breadcrumb
   LoginPage.ts                Login locators and actions
   DashboardPage.ts            Dashboard widgets, logout, list of all menu links
+  UserAccessPage.ts           User Roles, Web Users, Profile password (permission tests)
   KeywordSearchPage.ts        Reads page text and finds exact / similar keyword matches
   <Module>Page.ts             One file per sidebar module with its pages
 tests/
@@ -49,6 +51,7 @@ tests/
   login.spec.ts               Login tests
   dashboard.spec.ts           Dashboard tests
   <module>.spec.ts            One spec per module Page Object
+  permissions.spec.ts         Limited QA-AUTO user: menu, 403 pages, password change
   keyword-search.spec.ts      Website-wide keyword search (own project, ~2 hours)
 utils/
   testData.ts                 Credentials (from .env) and expected messages
