@@ -1,5 +1,5 @@
 // Field Sales Management module pages
-import { BasePage, SubPage } from './BasePage';
+import { BasePage, SubPage, SetupList } from './BasePage';
 
 export class FieldSalesPage extends BasePage {
   // Sidebar module name
@@ -32,5 +32,17 @@ export class FieldSalesPage extends BasePage {
     { menu: ['Setup Field Sales management', 'Shop Route'], path: '/visit/routes', title: 'Route List' },
     { menu: ['Setup Field Sales management', 'Merge Outlet'], path: '/all/outlet/merge', title: 'Merge Shops' },
     { menu: ['Outlet Agreements'], path: '/outlet-agreements', title: 'Outlet Agreements' },
+  ];
+
+  // Setup lists used for add / edit / delete tests (messages as seen in the app)
+  static readonly setupLists: SetupList[] = [
+    {
+      name: 'Give Away',
+      path: '/give-away',
+      nameField: 'title',
+      fields: {},
+      editField: 'title',
+      requiredMessages: ['The title field is required.'],
+    },
   ];
 }

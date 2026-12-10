@@ -1,5 +1,5 @@
 // HR & Admin module pages
-import { BasePage, SubPage } from './BasePage';
+import { BasePage, SubPage, SetupList } from './BasePage';
 
 export class HrAdminPage extends BasePage {
   // Sidebar module name
@@ -46,5 +46,51 @@ export class HrAdminPage extends BasePage {
     { menu: ['HR & Admin Setup', 'Company Branches'], path: '/company/branches', title: 'Company Branch List' },
     { menu: ['HR & Admin Setup', 'Certificate Request'], path: '/employees/certificate/request', title: 'Employee Certificate Request' },
     { menu: ['HR & Admin Setup', 'FAQS'], path: '/faqs', title: 'Frequently Asked Questions List' },
+  ];
+
+  // Pages that cannot be tested right now, with the reason
+  static readonly blocked: Record<string, string> = {
+    '/book-category': 'HTTP 500 (RelationNotFoundException [files]) since a sub-category was added on 2026-12-10; skipped on request',
+    '/virtual-library': 'HTTP 500 (RelationNotFoundException [files]) since a sub-category was added on 2026-12-10; skipped on request',
+  };
+
+  // Setup lists used for add / edit / delete tests (messages as seen in the app)
+  static readonly setupLists: SetupList[] = [
+    {
+      name: 'Bank Names',
+      path: '/define/bank/names',
+      nameField: 'bank_name',
+      fields: { branch_name: 'QA-AUTO Branch' },
+      editField: 'branch_name',
+      requiredMessages: ['The bank name field is required.', 'The branch name field is required.'],
+      createdMessage: 'Bank Name added',
+      updatedMessage: 'Bank Name updated',
+      deletedMessage: 'Bank deleted.',
+    },
+    {
+      name: 'Travel Expense Category',
+      path: '/travel-expense-category',
+      nameField: 'name',
+      fields: { description: 'QA-AUTO description' },
+      editField: 'description',
+      requiredMessages: ['The name field is required.'],
+    },
+    {
+      name: 'Travel Category',
+      path: '/travel-category',
+      nameField: 'name',
+      fields: { description: 'QA-AUTO description', category: 'QA-AUTO' },
+      editField: 'description',
+      requiredMessages: ['The name field is required.'],
+    },
+    {
+      name: 'Department Names',
+      path: '/department/names',
+      nameField: 'departmentName',
+      fields: { parent_id: '5' }, // parent: HR
+      editField: 'departmentName',
+      requiredMessages: ['The department name field is required.'],
+      deletedMessage: 'Department deleted successfully.',
+    },
   ];
 }

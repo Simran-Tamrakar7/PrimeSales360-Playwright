@@ -1,5 +1,5 @@
 // Shared locators and actions used by every module page
-import { Page, Locator } from '@playwright/test';
+import { Page, Locator, expect } from '@playwright/test';
 
 // One page inside a module (menu path, URL and the title shown on the page)
 export type SubPage = {
@@ -12,12 +12,13 @@ export type SubPage = {
 export type SetupList = {
   name: string;                     // page name for test titles
   path: string;                     // page URL
-  fields: Record<string, string>;   // form field name -> test value (first field is the record name)
+  nameField: string;                // field holding the record name (shown in the table)
+  fields: Record<string, string>;   // other fields to fill: name -> value
   editField: string;                // field changed in the edit test
   requiredMessages: string[];       // messages shown when the form is submitted empty
-  createdMessage: string;
-  updatedMessage: string;
-  deletedMessage: string;
+  createdMessage?: string;          // success text, only where it was seen in the app
+  updatedMessage?: string;
+  deletedMessage?: string;
 };
 
 export class BasePage {
@@ -50,7 +51,8 @@ export class BasePage {
     this.closeModalButton = this.openModal.locator('[data-dismiss="modal"], [data-bs-dismiss="modal"]').first();
 
     // Messages: page alert after a save, SweetAlert popup for delete
-    this.messageAlert = page.getByRole('alert').filter({ hasText: /Success!|Error!/ });
+    // (success box has no role="alert", so the .alert class is used)
+    this.messageAlert = page.locator('.alert').filter({ hasText: /Success!|Error!/ });
     this.confirmPopup = page.locator('.swal2-popup');
 
     // DataTables controls
@@ -86,14 +88,36 @@ export class BasePage {
     }
   }
 
-  // Find a record with the table search box
-  async searchTable(text: string) {
-    await this.tableSearch.fill(text);
+  // Submit the popup form, wait for the reloaded page, and return the server response.
+  // (Waiting for the new page matters: otherwise the next step can act on the old page.)
+  async submitForm() {
+    const [response] = await Promise.all([
+      this.page.waitForResponse(res => res.request().method() === 'POST' && res.request().resourceType() === 'document'),
+      this.page.waitForEvent('load'),
+      this.submitButton.click(),
+    ]);
+    return response;
   }
 
-  // Click Edit or Delete in a record's row
+  // Show all rows of a DataTables list (largest "Show entries" option)
+  async showAllRows() {
+    await this.page.waitForLoadState('load');
+    // The table script adds the "Show entries" box after load; lists without it have nothing to do
+    const hasPageSize = await this.pageSizeSelect.waitFor({ timeout: 10000 }).then(() => true, () => false);
+    if (!hasPageSize) return;
+
+    const options = await this.pageSizeSelect.locator('option').evaluateAll(opts => opts.map(o => (o as HTMLOptionElement).value));
+    const largest = options[options.length - 1];
+    // Retry until the table really shows the larger page (first change can be lost while the table starts)
+    await expect(async () => {
+      await this.pageSizeSelect.selectOption(largest);
+      await expect(this.tableInfo).not.toHaveText(/ to 10 of (1[1-9]|[2-9]\d|\d{3,})/, { timeout: 1000 });
+    }).toPass({ timeout: 15000 });
+  }
+
+  // Click Edit or Delete in a record's row (some pages use links, some buttons)
   async rowAction(text: string, action: 'Edit' | 'Delete') {
-    await this.row(text).getByRole('menuitem', { name: action }).click();
+    await this.row(text).locator('a, button').filter({ hasText: action }).first().click();
   }
 
   // Confirm the "Are you sure?" popup

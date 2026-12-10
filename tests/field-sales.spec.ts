@@ -1,9 +1,9 @@
 // Field Sales Management module tests (logged in)
 import { test } from '../fixtures/testFixtures';
 import { FieldSalesPage } from '../PageObjects/FieldSalesPage';
-import { verifyPageOpens, verifyMenuNavigation } from '../utils/commonFunctions';
+import { verifyPageOpens, verifyMenuNavigation, setupListCrudTests } from '../utils/commonFunctions';
 
-const { moduleName, subPages } = FieldSalesPage;
+const { moduleName, subPages, setupLists } = FieldSalesPage;
 
 test.describe(`${moduleName} module`, () => {
   // Every page opens by URL
@@ -17,4 +17,9 @@ test.describe(`${moduleName} module`, () => {
   test(`Sidebar menu opens ${subPages[0].menu.join(' > ')}`, async ({ page }) => {
     await verifyMenuNavigation(new FieldSalesPage(page), moduleName, subPages[0]);
   });
+
+  // Add / edit / delete on setup lists
+  for (const list of setupLists) {
+    setupListCrudTests(list, page => new FieldSalesPage(page));
+  }
 });

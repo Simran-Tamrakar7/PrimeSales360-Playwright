@@ -13,3 +13,4 @@ playwright/.auth/
 
 # Keyword search output
 keyword-results/
+test-results-report.xlsx

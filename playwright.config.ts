@@ -2,6 +2,9 @@
 import { defineConfig, devices } from '@playwright/test';
 import { authFile } from './utils/testData';
 
+// One id per run, shared by all workers (names QA-AUTO test records)
+process.env.QA_RUN_ID ??= String(Date.now());
+
 export default defineConfig({
   testDir: './tests',
 
@@ -11,7 +14,11 @@ export default defineConfig({
     timeout: 5000,
   },
 
-  reporter: 'html',
+  // Keep load on the UAT server low (it returned 502 under heavy parallel load)
+  workers: 2,
+
+  // HTML report + Excel result report (test-results-report.xlsx)
+  reporter: [['html'], ['./utils/excelReporter.ts']],
 
   use: {
     // Change the URL at runtime using PLAYWRIGHT_BASE_URL.

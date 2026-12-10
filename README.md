@@ -8,6 +8,7 @@ UI and functional test automation for the PrimeSales360 CRM (UAT: https://uat-cr
 - **Dashboard**: welcome message, sidebar, all widgets, logout.
 - **Every sidebar module**: each menu page opens by URL with the correct breadcrumb and no server error, and the sidebar menu navigation works.
 - Menu items with no URL are reported as failing tests (Collection Management, parts of Store Management and Factory).
+- **Add / edit / delete** on setup lists (Bank Names, Travel Expense Category, Travel Category, Department Names, Give Away): empty-form validation, create, edit + reload, delete with confirmation. Test records are named `QA-AUTO ...` and always cleaned up. Scope, safety rules, bugs found and what is not tested yet: [docs/E2E_TESTING.md](docs/E2E_TESTING.md).
 - **Keyword search** (separate run): finds every exact and similar occurrence of a company name across all pages, tables, pagination, dropdowns and modals, and saves one Excel report. See [docs/KEYWORD_SEARCH.md](docs/KEYWORD_SEARCH.md).
 
 ## Installation
@@ -49,10 +50,12 @@ tests/
   keyword-search.spec.ts      Website-wide keyword search (own project, ~2 hours)
 utils/
   testData.ts                 Credentials (from .env) and expected messages
-  commonFunctions.ts          Shared page checks + Excel report writer
+  commonFunctions.ts          Shared page checks, add/edit/delete tests, keyword Excel writer
+  excelReporter.ts            Writes test-results-report.xlsx (PASS/FAIL/BLOCKED/NOT TESTED + bug list)
   Keyword.ts                  Keywords for the keyword search (edit here only)
 docs/
   KEYWORD_SEARCH.md           How the keyword search works and how to read its report
+  E2E_TESTING.md              E2E scope, UAT safety rules, bugs found, untested areas
 playwright.config.ts          Chrome + Edge, headed, screenshots and traces always on
 ```
 
@@ -82,6 +85,8 @@ PLAYWRIGHT_BASE_URL=https://other-host/ npx playwright test
 ## Reports, screenshots and traces
 
 Every test, passed or failed, gets a screenshot and a trace. Both are attached to the HTML report (`npx playwright show-report`). Open a trace with `npx playwright show-trace <path-to-trace.zip>`.
+
+Each run also writes `test-results-report.xlsx` (summary, all results, bug list). Runs use 2 workers to keep load on the UAT server low.
 
 ## Adding a new module
 
