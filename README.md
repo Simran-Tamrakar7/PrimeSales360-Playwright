@@ -8,6 +8,7 @@ UI and functional test automation for the PrimeSales360 CRM (UAT: https://uat-cr
 - **Dashboard**: welcome message, sidebar, all widgets, logout.
 - **Every sidebar module**: each menu page opens by URL with the correct breadcrumb and no server error, and the sidebar menu navigation works.
 - Menu items with no URL are reported as failing tests (Collection Management, parts of Store Management and Factory).
+- **Keyword search** (separate run): finds every exact and similar occurrence of a company name across all pages, tables, pagination, dropdowns and modals, and saves one Excel report. See [docs/KEYWORD_SEARCH.md](docs/KEYWORD_SEARCH.md).
 
 ## Installation
 
@@ -37,16 +38,21 @@ fixtures/testFixtures.ts      Custom fixtures (loginPage, dashboardPage, loggedO
 PageObjects/
   BasePage.ts                 Shared locators/actions: open page, sidebar menu, breadcrumb
   LoginPage.ts                Login locators and actions
-  DashboardPage.ts            Dashboard widgets and logout
+  DashboardPage.ts            Dashboard widgets, logout, list of all menu links
+  KeywordSearchPage.ts        Reads page text and finds exact / similar keyword matches
   <Module>Page.ts             One file per sidebar module with its pages
 tests/
   auth.setup.ts               Logs in once and saves the session
   login.spec.ts               Login tests
   dashboard.spec.ts           Dashboard tests
   <module>.spec.ts            One spec per module Page Object
+  keyword-search.spec.ts      Website-wide keyword search (own project, ~1 hour)
 utils/
   testData.ts                 Credentials (from .env) and expected messages
-  commonFunctions.ts          Shared page checks used by module specs
+  commonFunctions.ts          Shared page checks + Excel report writer
+  Keyword.ts                  Keywords for the keyword search (edit here only)
+docs/
+  KEYWORD_SEARCH.md           How the keyword search works and how to read its report
 playwright.config.ts          Chrome + Edge, headed, screenshots and traces always on
 ```
 
@@ -64,6 +70,7 @@ npx playwright test tests/login.spec.ts     # one file
 npx playwright test --project=chromium      # Chrome only
 npx playwright test --project=edge          # Edge only
 npx playwright show-report                  # open HTML report
+npx playwright test --project=keyword-search   # keyword search (not part of the normal run)
 ```
 
 Run against another environment:
