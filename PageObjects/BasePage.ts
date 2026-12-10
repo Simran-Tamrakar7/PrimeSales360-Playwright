@@ -55,7 +55,10 @@ export class BasePage {
 
       // Skip groups that are already open, clicking would close them
       const groupClass = (await link.locator('xpath=..').getAttribute('class')) ?? '';
-      if (isLeaf || !groupClass.includes('open')) {
+      if (isLeaf) {
+        // Leaf click starts a page load, which can be slower than actionTimeout
+        await link.click({ timeout: 30000 });
+      } else if (!groupClass.includes('open')) {
         await link.click();
       }
     }
