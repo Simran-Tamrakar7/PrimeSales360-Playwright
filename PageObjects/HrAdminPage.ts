@@ -1,5 +1,5 @@
 // HR & Admin module pages
-import { BasePage, SubPage, SetupList } from './BasePage';
+import { BasePage, SubPage, SetupList, ListTable } from './BasePage';
 
 export class HrAdminPage extends BasePage {
   // Sidebar module name
@@ -92,5 +92,16 @@ export class HrAdminPage extends BasePage {
       requiredMessages: ['The department name field is required.'],
       deletedMessage: 'Department deleted successfully.',
     },
+  ];
+
+  // List pages for read-only search / page size / pagination tests
+  static readonly listTables: ListTable[] = [
+    { name: 'Set Holidays', path: '/admin/holidays', type: 'client', searchColumn: 1 },
+    { name: 'Bank Names', path: '/define/bank/names', type: 'client', searchColumn: 1 },
+    { name: 'Department Allowances', path: '/define/department/allowances', type: 'client', searchColumn: 1 },
+    { name: 'Certificate Request', path: '/employees/certificate/request', type: 'client', searchColumn: 1 },
+    { name: 'FAQs', path: '/faqs', type: 'client', searchColumn: 1 },
+    { name: 'Web Users', path: '/define/users', type: 'server', searchColumn: 1 },
+    { name: 'Organization Grades', path: '/organization/grade/names', type: 'server', searchColumn: 1 },
   ];
 }

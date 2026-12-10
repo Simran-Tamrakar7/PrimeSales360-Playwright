@@ -1,9 +1,9 @@
 // Primes Sales Management module tests (logged in)
 import { test } from '../fixtures/testFixtures';
 import { PrimeSalesPage } from '../PageObjects/PrimeSalesPage';
-import { verifyPageOpens, verifyMenuNavigation } from '../utils/commonFunctions';
+import { verifyPageOpens, verifyMenuNavigation, listTableTests } from '../utils/commonFunctions';
 
-const { moduleName, subPages } = PrimeSalesPage;
+const { moduleName, subPages, listTables } = PrimeSalesPage;
 
 test.describe(`${moduleName} module`, () => {
   // Every page opens by URL
@@ -17,4 +17,9 @@ test.describe(`${moduleName} module`, () => {
   test(`Sidebar menu opens ${subPages[0].menu.join(' > ')}`, async ({ page }) => {
     await verifyMenuNavigation(new PrimeSalesPage(page), moduleName, subPages[0]);
   });
+
+  // Search, page size, pagination and sorting on list pages (read-only)
+  for (const list of listTables) {
+    listTableTests(list, page => new PrimeSalesPage(page));
+  }
 });

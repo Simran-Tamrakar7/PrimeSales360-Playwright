@@ -1,5 +1,5 @@
 // Factory module pages
-import { BasePage, SubPage } from './BasePage';
+import { BasePage, SubPage, ListTable } from './BasePage';
 
 export class FactoryPage extends BasePage {
   // Sidebar module name
@@ -17,5 +17,10 @@ export class FactoryPage extends BasePage {
   // Menu items that currently have no URL
   static readonly menuWithoutUrl: string[][] = [
     ['Finished Goods'],
+  ];
+
+  // List pages for read-only search / page size / pagination tests
+  static readonly listTables: ListTable[] = [
+    { name: 'Excise Rate', path: '/excise/rate/setup', type: 'client', searchColumn: 1 },
   ];
 }

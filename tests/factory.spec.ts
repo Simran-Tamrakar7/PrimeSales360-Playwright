@@ -1,9 +1,9 @@
 // Factory module tests (logged in)
 import { test } from '../fixtures/testFixtures';
 import { FactoryPage } from '../PageObjects/FactoryPage';
-import { verifyPageOpens, verifyMenuNavigation, verifyMenuLinkHasUrl } from '../utils/commonFunctions';
+import { verifyPageOpens, verifyMenuNavigation, verifyMenuLinkHasUrl, listTableTests } from '../utils/commonFunctions';
 
-const { moduleName, subPages } = FactoryPage;
+const { moduleName, subPages, listTables } = FactoryPage;
 
 test.describe(`${moduleName} module`, () => {
   // Every page opens by URL
@@ -23,5 +23,10 @@ test.describe(`${moduleName} module`, () => {
     test(`${menu.join(' > ')} menu item links to a page`, async ({ page }) => {
       await verifyMenuLinkHasUrl(new FactoryPage(page), moduleName, menu);
     });
+  }
+
+  // Search, page size, pagination and sorting on list pages (read-only)
+  for (const list of listTables) {
+    listTableTests(list, page => new FactoryPage(page));
   }
 });

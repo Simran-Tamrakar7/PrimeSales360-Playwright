@@ -1,9 +1,9 @@
 // HR & Admin module tests (logged in)
 import { test } from '../fixtures/testFixtures';
 import { HrAdminPage } from '../PageObjects/HrAdminPage';
-import { verifyPageOpens, verifyMenuNavigation, setupListCrudTests } from '../utils/commonFunctions';
+import { verifyPageOpens, verifyMenuNavigation, setupListCrudTests, listTableTests } from '../utils/commonFunctions';
 
-const { moduleName, subPages, blocked, setupLists } = HrAdminPage;
+const { moduleName, subPages, blocked, setupLists, listTables } = HrAdminPage;
 
 test.describe(`${moduleName} module`, () => {
   // Every page opens by URL
@@ -25,5 +25,10 @@ test.describe(`${moduleName} module`, () => {
   // Add / edit / delete on setup lists
   for (const list of setupLists) {
     setupListCrudTests(list, page => new HrAdminPage(page));
+  }
+
+  // Search, page size, pagination and sorting on list pages (read-only)
+  for (const list of listTables) {
+    listTableTests(list, page => new HrAdminPage(page));
   }
 });

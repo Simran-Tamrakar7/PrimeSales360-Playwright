@@ -8,6 +8,16 @@ export type SubPage = {
   title: string;
 };
 
+// A list page used for search / page size / pagination tests (read-only).
+// searchColumn = table column whose first-row text is used as the search term (0 = "#").
+// type: 'client' = DataTables (search box + Next/Previous), 'server' = search form + ?page=N links
+export type ListTable = {
+  name: string;
+  path: string;
+  type: 'client' | 'server';
+  searchColumn: number;
+};
+
 // A setup list page with an "Add New" popup form (used for CRUD tests)
 export type SetupList = {
   name: string;                     // page name for test titles
@@ -35,6 +45,14 @@ export class BasePage {
   readonly pageSizeSelect: Locator;
   readonly tableInfo: Locator;
   readonly confirmPopup: Locator;
+  readonly tableRows: Locator;
+  readonly noMatchingRecords: Locator;
+  readonly nextPageButton: Locator;
+  readonly previousPageButton: Locator;
+  readonly sortableHeaders: Locator;
+  readonly serverSearch: Locator;
+  readonly serverRows: Locator;
+  readonly serverPagination: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -59,6 +77,39 @@ export class BasePage {
     this.tableSearch = page.locator('.dataTables_filter input');
     this.pageSizeSelect = page.locator('.dataTables_length select');
     this.tableInfo = page.locator('.dataTables_info');
+    this.tableRows = page.locator('.dataTables_wrapper table tbody tr');
+    this.noMatchingRecords = page.locator('td.dataTables_empty');
+    this.nextPageButton = page.locator('.dataTables_paginate .next');
+    this.previousPageButton = page.locator('.dataTables_paginate .previous');
+    // This app turns sorting off with the "sorting_disabled" class on each header
+    this.sortableHeaders = page.locator('.dataTables_wrapper thead th:not(.sorting_disabled)');
+
+    // Server-side lists: search form (GET ?search=) and Laravel page links (?page=N)
+    this.serverSearch = page.locator('.app-content input[name="search"]');
+    // (skips the "No data available in table" row some of these lists show)
+    this.serverRows = page.locator('.app-content table > tbody > tr:not(:has(td.dataTables_empty))');
+    this.serverPagination = page.locator('.app-content .pagination');
+  }
+
+  // Wait until the DataTables list has finished drawing
+  async waitForTable() {
+    await this.page.waitForLoadState('load');
+    await this.tableInfo.waitFor();
+  }
+
+  // One cell (column index) in a row. Some lists put the "#" number in a <th>, so both are counted.
+  cell(row: Locator, column: number) {
+    return row.locator(':scope > td, :scope > th').nth(column);
+  }
+
+  // Text of one cell in a row
+  async cellText(row: Locator, column: number) {
+    return (await this.cell(row, column).innerText()).trim();
+  }
+
+  // Link to a page number in the server-side pagination
+  serverPageLink(pageNumber: number) {
+    return this.serverPagination.getByRole('link', { name: String(pageNumber), exact: true });
   }
 
   // Form field inside the open popup

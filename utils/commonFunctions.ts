@@ -2,7 +2,7 @@
 import { Page } from '@playwright/test';
 import ExcelJS from 'exceljs';
 import { test, expect } from '../fixtures/testFixtures';
-import { BasePage, SubPage, SetupList } from '../PageObjects/BasePage';
+import { BasePage, SubPage, SetupList, ListTable } from '../PageObjects/BasePage';
 import { Match } from '../PageObjects/KeywordSearchPage';
 
 // Add / edit / delete tests for one setup list. Records are named "QA-AUTO ..." and removed at the end.
@@ -99,6 +99,145 @@ export function setupListCrudTests(list: SetupList, newPage: (page: Page) => Bas
         await setup.showAllRows();
         await expect(setup.row(recordName), 'No QA-AUTO record of this run should remain').toHaveCount(0);
       });
+    });
+  });
+}
+
+// Read-only search / page size / pagination / sorting tests for one list page
+export function listTableTests(list: ListTable, newPage: (page: Page) => BasePage) {
+  if (list.type === 'client') clientTableTests(list, newPage);
+  else serverTableTests(list, newPage);
+}
+
+const noMatchText = 'zz-qa-no-such-record-123';
+
+// Lists that use DataTables in the browser (search box, Show entries, Next / Previous)
+function clientTableTests(list: ListTable, newPage: (page: Page) => BasePage) {
+  test.describe(`${list.name} list table`, () => {
+    test('Search shows only matching rows and clearing it shows all rows again', async ({ page }) => {
+      const table = newPage(page);
+      await table.open(list.path);
+      await table.waitForTable();
+      const allInfo = (await table.tableInfo.innerText()).trim();
+
+      // Search for a value taken from the first row
+      const term = await table.cellText(table.tableRows.first(), list.searchColumn);
+      expect(term, 'First row should have a value to search for').not.toBe('');
+      await table.tableSearch.fill(term);
+
+      await expect(table.tableInfo).toContainText('filtered from');
+      const rowCount = await table.tableRows.count();
+      expect(rowCount).toBeGreaterThan(0);
+      for (let i = 0; i < rowCount; i++) {
+        // DataTables matches each word of the search on its own, in any column
+        for (const word of term.toLowerCase().split(/\s+/)) {
+          expect((await table.tableRows.nth(i).innerText()).toLowerCase(), `Row ${i + 1} should contain "${word}"`).toContain(word);
+        }
+      }
+
+      await table.tableSearch.fill('');
+      await expect(table.tableInfo).toHaveText(allInfo);
+    });
+
+    test('Search with no match shows "No matching records found"', async ({ page }) => {
+      const table = newPage(page);
+      await table.open(list.path);
+      await table.waitForTable();
+      await table.tableSearch.fill(noMatchText);
+
+      await expect(table.noMatchingRecords).toHaveText('No matching records found');
+      await expect(table.tableInfo).toContainText('Showing 0 to 0 of 0 entries');
+    });
+
+    test('Show entries changes the number of rows', async ({ page }) => {
+      const table = newPage(page);
+      await table.open(list.path);
+      await table.waitForTable();
+      const total = await totalEntries(table);
+
+      await expect(table.tableRows).toHaveCount(Math.min(10, total));
+      await table.pageSizeSelect.selectOption('25');
+      await expect(table.tableRows).toHaveCount(Math.min(25, total));
+      await expect(table.tableInfo).toContainText(`Showing 1 to ${Math.min(25, total)} of ${total}`);
+    });
+
+    test('Next and Previous move between pages', async ({ page }) => {
+      const table = newPage(page);
+      await table.open(list.path);
+      await table.waitForTable();
+      const total = await totalEntries(table);
+      test.skip(total <= 10, `Only ${total} records, so there is no second page`);
+
+      // Compare one cell, not the whole row (rows contain hidden action menus)
+      const firstCell = table.cell(table.tableRows.first(), list.searchColumn);
+      const valuePage1 = (await firstCell.innerText()).trim();
+      await table.nextPageButton.click();
+      await expect(table.tableInfo).toContainText(`Showing 11 to ${Math.min(20, total)} of ${total}`);
+
+      await table.previousPageButton.click();
+      await expect(table.tableInfo).toContainText(`Showing 1 to 10 of ${total}`);
+      await expect(firstCell).toHaveText(valuePage1);
+    });
+
+    test('Column headers sort the table', async ({ page }) => {
+      const table = newPage(page);
+      await table.open(list.path);
+      await table.waitForTable();
+      // Sorting is switched off on every list seen so far; report it as NOT TESTED rather than guess
+      test.skip((await table.sortableHeaders.count()) === 0, 'Sorting is turned off on this list (all headers are "sorting_disabled")');
+
+      const header = table.sortableHeaders.first();
+      await header.click();
+      await expect(header).toHaveAttribute('aria-sort', /ascending|descending/);
+    });
+  });
+}
+
+// Number of records from "Showing 1 to 10 of N entries"
+async function totalEntries(table: BasePage) {
+  const info = await table.tableInfo.innerText();
+  return Number(info.match(/of ([\d,]+) entries/)?.[1].replace(/,/g, '') ?? 0);
+}
+
+// Lists searched and paged by the server (search form, ?page=N links)
+function serverTableTests(list: ListTable, newPage: (page: Page) => BasePage) {
+  test.describe(`${list.name} list table`, () => {
+    test('Search finds a record and keeps the search text', async ({ page }) => {
+      const table = newPage(page);
+      await table.open(list.path);
+      const term = await table.cellText(table.serverRows.first(), list.searchColumn);
+      expect(term, 'First row should have a value to search for').not.toBe('');
+
+      await table.serverSearch.fill(term);
+      await Promise.all([table.page.waitForURL(/[?&]search=/), table.serverSearch.press('Enter')]);
+
+      await expect(table.serverSearch).toHaveValue(term);
+      await expect(table.serverRows.first()).toContainText(term);
+      await expect(table.serverError).toHaveCount(0);
+    });
+
+    test('Search with no match shows no rows', async ({ page }) => {
+      const table = newPage(page);
+      await table.open(list.path);
+      await table.serverSearch.fill(noMatchText);
+      await Promise.all([table.page.waitForURL(/[?&]search=/), table.serverSearch.press('Enter')]);
+
+      await expect(table.serverRows).toHaveCount(0);
+      await expect(table.serverError).toHaveCount(0);
+    });
+
+    test('Page 2 link opens the next set of records', async ({ page }) => {
+      const table = newPage(page);
+      await table.open(list.path);
+      // Compare the record name cell (whole rows contain hidden action menus)
+      const firstCell = table.cell(table.serverRows.first(), list.searchColumn);
+      const valuePage1 = (await firstCell.innerText()).trim();
+
+      await table.serverPageLink(2).click();
+      await expect(table.page).toHaveURL(/[?&]page=2/);
+      await expect(table.serverRows.first()).toBeVisible();
+      await expect(firstCell).not.toHaveText(valuePage1);
+      await expect(table.serverError).toHaveCount(0);
     });
   });
 }
