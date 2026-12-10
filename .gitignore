@@ -10,3 +10,6 @@ playwright-report/
 blob-report/
 playwright/.cache/
 playwright/.auth/
+
+# Keyword search output
+keyword-results/

@@ -39,6 +39,24 @@ export class DashboardPage {
     return this.page.getByRole('heading', { name: title, exact: true });
   }
 
+  // All sidebar menu links with their module / submodule / page names
+  async getMenuLinks() {
+    await this.goto();
+    return this.sidebarMenu.locator('a').evaluateAll(links =>
+      links.map(link => {
+        // Walk up the menu to build the path, e.g. Reports > Graph & Map > Attendance
+        const path: string[] = [];
+        let item = link.closest('li');
+        while (item) {
+          const text = item.querySelector(':scope > a')?.textContent?.replace(/\s+/g, ' ').trim();
+          if (text) path.unshift(text);
+          item = item.parentElement?.closest('li') ?? null;
+        }
+        return { path, href: link.getAttribute('href') ?? '' };
+      })
+    );
+  }
+
   // Logout from user dropdown
   async logout() {
     // Dropdown only works after page scripts finish loading

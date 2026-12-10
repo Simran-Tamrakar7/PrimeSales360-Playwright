@@ -24,6 +24,7 @@
     "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
     "dotenv": "^18.0.10",
+    "exceljs": "^4.4.0",
     "typescript": "^7.0.2"
   }
 }
