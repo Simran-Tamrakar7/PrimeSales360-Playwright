@@ -46,7 +46,7 @@ tests/
   login.spec.ts               Login tests
   dashboard.spec.ts           Dashboard tests
   <module>.spec.ts            One spec per module Page Object
-  keyword-search.spec.ts      Website-wide keyword search (own project, ~1 hour)
+  keyword-search.spec.ts      Website-wide keyword search (own project, ~2 hours)
 utils/
   testData.ts                 Credentials (from .env) and expected messages
   commonFunctions.ts          Shared page checks + Excel report writer

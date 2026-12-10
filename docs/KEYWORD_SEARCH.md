@@ -22,7 +22,7 @@ The search is **read-only**. It never fills, submits, approves, deletes or expor
 npx playwright test --project=keyword-search
 ```
 
-A full run takes **about 1 hour**, because some lists have thousands of pages. For a quick trial run, limit the number of pages:
+A full run takes **about 2 hours**, because some lists have thousands of pages and pages are read one at a time to protect the UAT server. For a quick trial run, limit the number of pages:
 
 ```powershell
 $env:KEYWORD_MAX_PAGINATION_PAGES='3'; $env:KEYWORD_MAX_DETAIL_PAGES='5'; npx playwright test --project=keyword-search
@@ -32,6 +32,7 @@ $env:KEYWORD_MAX_PAGINATION_PAGES='3'; $env:KEYWORD_MAX_DETAIL_PAGES='5'; npx pl
 |---|---|---|
 | `KEYWORD_MAX_PAGINATION_PAGES` | `0` (all) | Max `?page=N` pages read per table |
 | `KEYWORD_MAX_DETAIL_PAGES` | `200` | Max detail / view pages opened (`0` = all) |
+| `KEYWORD_PAUSE_MS` | `300` | Pause between pagination pages, in milliseconds |
 
 Anything skipped because of a limit is listed in the report's **Not Checked** sheet.
 
@@ -67,7 +68,7 @@ The `keyword-results/` folder is git-ignored.
    - labels;
    - values in form fields.
 3. **Client-side DataTables.** Rows on the table's other pages are read through the DataTables API.
-4. **Server pagination (`?page=2`, `?page=3`, …).** Every page of the list is read, for example all ~6,100 pages of Outlet Names. These pages are fetched as HTML, 4 at a time, to keep the run fast without overloading the server.
+4. **Server pagination (`?page=2`, `?page=3`, …).** Every page of the list is read, for example all ~6,100 pages of Outlet Names. These pages are fetched as HTML **one at a time with a short pause**. Reading 4 at once together with other runs coincided with a 502 Bad Gateway from the UAT server, so the search is kept gentle.
 5. **Detail / view pages.** Links in the tables are opened only if their URL looks read-only and contains view, show, detail, info, profile, history or edit. A link is never opened if its URL contains delete, approve, reject, status, verify, export, update or any other action word.
 6. Every visited URL is remembered, so no page is read twice. The header and sidebar appear on every page, so they are reported only once.
 

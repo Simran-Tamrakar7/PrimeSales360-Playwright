@@ -15,6 +15,7 @@ const reportFile = path.join(resultsDir, 'keyword-search-report.xlsx');
 // Limits (0 = no limit), can be changed with environment variables
 const maxPaginationPages = Number(process.env.KEYWORD_MAX_PAGINATION_PAGES ?? 0);
 const maxDetailPages = Number(process.env.KEYWORD_MAX_DETAIL_PAGES ?? 200);
+const pauseBetweenPagesMs = Number(process.env.KEYWORD_PAUSE_MS ?? 300);
 
 // Detail links: only follow read-only looking links, never action links
 const safeLink = /(view|show|detail|info|profile|history|edit)/i;
@@ -128,15 +129,12 @@ test('Search every page for exact and similar keywords', async ({ page, loginPag
           pageUrls.push(url.toString());
         }
 
-        // Read 4 pages at a time to keep the run fast without overloading the server
-        for (let i = 0; i < pageUrls.length; i += 4) {
-          const batch = pageUrls.slice(i, i + 4);
-          const results = await Promise.all(batch.map(url => scan(url, false)));
-          for (let j = 0; j < batch.length; j++) {
-            const pageNo = new URL(batch[j]).searchParams.get('page');
-            await record(results[j], { ...where, pageName: `${where.pageName} (page ${pageNo})`, url: batch[j] }, 'Pagination', false);
-          }
-          if ((i / 4) % 50 === 0) console.log(`  ${where.pageName}: page ${i + 2} of ${lastPage}`);
+        // One page at a time with a short pause: the UAT server returned 502 under parallel load
+        for (const [i, url] of pageUrls.entries()) {
+          const pageNo = new URL(url).searchParams.get('page');
+          await record(await scan(url, false), { ...where, pageName: `${where.pageName} (page ${pageNo})`, url }, 'Pagination', false);
+          await page.waitForTimeout(pauseBetweenPagesMs);
+          if (i % 200 === 0) console.log(`  ${where.pageName}: page ${pageNo} of ${lastPage}`);
         }
       }
     }
