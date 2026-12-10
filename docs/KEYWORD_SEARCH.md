@@ -22,7 +22,11 @@ The search is **read-only**. It never fills, submits, approves, deletes or expor
 npx playwright test --project=keyword-search
 ```
 
-A full run takes **about 2 hours**, because some lists have thousands of pages and pages are read one at a time to protect the UAT server. For a quick trial run, limit the number of pages:
+A run with the default limits takes about an hour (see the timing in the latest report).
+
+**Why there are limits.** A first full run (2026-12-10) tried to read every page of every list. Latest Stock Report has 5,407 pages, Outlet Names about 6,100, and each stock report page took 45 seconds or more. While it ran, the UAT login page slowed from 0.1 s to about 50 s for everyone, so the run was stopped. Reading everything is not possible without overloading UAT.
+
+For a quick trial run, limit the number of pages further:
 
 ```powershell
 $env:KEYWORD_MAX_PAGINATION_PAGES='3'; $env:KEYWORD_MAX_DETAIL_PAGES='5'; npx playwright test --project=keyword-search
@@ -30,7 +34,8 @@ $env:KEYWORD_MAX_PAGINATION_PAGES='3'; $env:KEYWORD_MAX_DETAIL_PAGES='5'; npx pl
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `KEYWORD_MAX_PAGINATION_PAGES` | `0` (all) | Max `?page=N` pages read per table |
+| `KEYWORD_MAX_PAGINATION_PAGES` | `20` | Max `?page=N` pages read per list (`0` = all, not recommended on UAT) |
+| `KEYWORD_SLOW_PAGE_MS` | `15000` | Stop paging a list when one page takes longer than this |
 | `KEYWORD_MAX_DETAIL_PAGES` | `200` | Max detail / view pages opened (`0` = all) |
 | `KEYWORD_PAUSE_MS` | `300` | Pause between pagination pages, in milliseconds |
 
@@ -68,9 +73,10 @@ The `keyword-results/` folder is git-ignored.
    - labels;
    - values in form fields.
 3. **Client-side DataTables.** Rows on the table's other pages are read through the DataTables API.
-4. **Server pagination (`?page=2`, `?page=3`, …).** Every page of the list is read, for example all ~6,100 pages of Outlet Names. These pages are fetched as HTML **one at a time with a short pause**. Reading 4 at once together with other runs coincided with a 502 Bad Gateway from the UAT server, so the search is kept gentle.
-5. **Detail / view pages.** Links in the tables are opened only if their URL looks read-only and contains view, show, detail, info, profile, history or edit. A link is never opened if its URL contains delete, approve, reject, status, verify, export, update or any other action word.
-6. Every visited URL is remembered, so no page is read twice. The header and sidebar appear on every page, so they are reported only once.
+4. **Long lists with the app's own search box** (Outlet Names, Sales Person, Web Users, Distributor Names, ...). Instead of reading thousands of pages, the search types each word from `searchBoxTerms` in `utils/Keyword.ts` (`Highland`, `Distillery`) into the page's search (`?search=Highland`) and reads the results, including their pages up to the cap. One search covers every record the box searches. Limit: it only covers the fields that search box looks in (for example, Web Users searches names but not every column). The report's **Not Checked** sheet lists each list handled this way.
+5. **Long lists without a search box (`?page=2`, `?page=3`, …).** Pages are read **one at a time with a short pause**, up to `KEYWORD_MAX_PAGINATION_PAGES` (20). If one page takes longer than `KEYWORD_SLOW_PAGE_MS` (15 s), paging that list stops. Pages not read are listed in **Not Checked**. (Reading 4 pages at once together with other runs once coincided with a 502 Bad Gateway, so the search is kept gentle.)
+6. **Detail / view pages.** Links in the tables are opened only if their URL looks read-only and contains view, show, detail, info, profile, history or edit. A link is never opened if its URL contains delete, approve, reject, status, verify, export, update or any other action word.
+7. Every visited URL is remembered, so no page is read twice. The header and sidebar appear on every page, so they are reported only once.
 
 ## How matching works
 
@@ -86,6 +92,35 @@ The `keyword-results/` folder is git-ignored.
 | Keyword is inside a longer word (probably a different name) | `Highlander Gin` |
 
 Text already reported in Part 1 is not repeated in Part 2. A similar match does **not** mean it is the same company. Check the actual text and the reason.
+
+## Latest run (2026-12-10, 16 minutes)
+
+| | |
+|---|---|
+| Pages visited | 309: 107 menu pages, 16 search-box searches, 167 pagination pages, 19 detail pages |
+| Exact matches ("Highland Distillery Pvt Ltd") | **0** |
+| Similar matches | 1,854 rows |
+| Pages not accessible | 2: Book Category and Books (HTTP 500, known bug) |
+| Screenshots | 196 |
+| UAT login speed during the run | 0.1-10 s (stopped automatically if over 20 s three times in a row) |
+
+The exact text never appears. The company name is written with punctuation, so it is reported as similar ("different punctuation"):
+
+| Text found | Rows | Pages | Note |
+|---|---|---|---|
+| Highland Distillery Pvt.Ltd. | 216 | 17 | Same name, written "Pvt.Ltd." (dashboard, Attendance, Staff KYA, Sales Person, Monthly Allowance, ...) |
+| Highland Distillery Pvt. Ltd.(Kalyankari Kosh) | 20 | 1 | Post Dated Cheque |
+| Highland Distillery Limited | 576 | 18 | "Limited" instead of "Pvt Ltd" |
+| Highland Distillery Ltd. | 20 | 1 | Post Dated Cheque |
+| Highland Beverages Pvt.Ltd. / Highland Beverage Pvt. Ltd. | 231 | 17 | Different company name |
+| Highland Factory | 71 | 9 | |
+| Highlander, Highlander Gin, Highlander 750/375/180 ml, ... | ~250 | ~20 | Product names, not the company |
+| Outlet names (Hotel Highland, Highland Restaurant & Bar, ...) | few | 1 | Outlet Names search box |
+| Other "... Distillery Pvt. Ltd." companies (Avanish, Aruna, ...) | 347 | many | Match only "Distillery Pvt Ltd" |
+
+Why the row count is high: one company name is repeated in every row of large tables (Attendance, TADA reports), and filter dropdowns (for example the company list on Post Dated Cheque) are counted again on each of the 20 pages read.
+
+Not fully read (all listed in the report's **Not Checked** sheet): pages 21+ of Approval List (4,070 pages), Approval Settled, Approval Modify, Other Expenses, Post Dated Cheque (772 pages), Factory Orders, Factory Excise, Visit Threshold; Latest Stock Report stopped after page 2 (19 s per page). Outlet Names (6,118 pages), Sales Person, New Outlets, Web Users, Company Names / Branches, Organization Grades and Distributor Names were covered with their search boxes.
 
 ## Known limits (also listed in the report)
 

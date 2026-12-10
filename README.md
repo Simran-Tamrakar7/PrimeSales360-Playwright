@@ -52,7 +52,7 @@ tests/
   dashboard.spec.ts           Dashboard tests
   <module>.spec.ts            One spec per module Page Object
   permissions.spec.ts         Limited QA-AUTO user: menu, 403 pages, password change
-  keyword-search.spec.ts      Website-wide keyword search (own project, ~2 hours)
+  keyword-search.spec.ts      Website-wide keyword search (own project, ~1 hour, capped)
 utils/
   testData.ts                 Credentials (from .env) and expected messages
   commonFunctions.ts          Shared page checks, add/edit/delete tests, keyword Excel writer

@@ -12,8 +12,12 @@ const resultsDir = 'keyword-results';
 const screenshotDir = path.join(resultsDir, 'screenshots');
 const reportFile = path.join(resultsDir, 'keyword-search-report.xlsx');
 
-// Limits (0 = no limit), can be changed with environment variables
-const maxPaginationPages = Number(process.env.KEYWORD_MAX_PAGINATION_PAGES ?? 0);
+// Limits (0 = no limit), can be changed with environment variables.
+// Paging is capped at 20 pages per list by default: some lists have 5,000+ pages that take
+// 45+ seconds each, and reading them all slowed the whole UAT server down.
+const maxPaginationPages = Number(process.env.KEYWORD_MAX_PAGINATION_PAGES ?? 20);
+// Stop paging a list when one page takes longer than this (protects the UAT server)
+const slowPageMs = Number(process.env.KEYWORD_SLOW_PAGE_MS ?? 15000);
 const maxDetailPages = Number(process.env.KEYWORD_MAX_DETAIL_PAGES ?? 200);
 const pauseBetweenPagesMs = Number(process.env.KEYWORD_PAUSE_MS ?? 300);
 
@@ -116,29 +120,52 @@ test('Search every page for exact and similar keywords', async ({ page, loginPag
       await record(result, where, 'Menu', true);
       console.log(`[${pages.length}] ${where.module} > ${where.pageName}: ${result.items.length} candidate(s)`);
 
-      // Every page of a server-paginated table
-      if (result.lastPage > 1) {
-        const lastPage = maxPaginationPages ? Math.min(result.lastPage, maxPaginationPages) : result.lastPage;
-        if (lastPage < result.lastPage) {
-          notChecked.push([`${where.module} > ${where.pageName}`, `Pages ${lastPage + 1}-${result.lastPage} skipped (KEYWORD_MAX_PAGINATION_PAGES=${maxPaginationPages})`]);
-        }
-        const pageUrls: string[] = [];
-        for (let n = 2; n <= lastPage; n++) {
-          const url = new URL(result.pageTemplate);
-          url.searchParams.set('page', String(n));
-          pageUrls.push(url.toString());
-        }
+      if (result.lastPage <= 1) continue;
+      const name = `${where.module} > ${where.pageName}`;
 
-        // One page at a time with a short pause: the UAT server returned 502 under parallel load
-        for (const [i, url] of pageUrls.entries()) {
-          const pageNo = new URL(url).searchParams.get('page');
-          await record(await scan(url, false), { ...where, pageName: `${where.pageName} (page ${pageNo})`, url }, 'Pagination', false);
-          await page.waitForTimeout(pauseBetweenPagesMs);
-          if (i % 200 === 0) console.log(`  ${where.pageName}: page ${pageNo} of ${lastPage}`);
+      // Long list with the app's own search box: search for each term instead of reading every page
+      if (await search.hasServerSearch()) {
+        for (const term of keywords.searchBoxTerms) {
+          const url = new URL(where.url);
+          url.searchParams.set('search', term);
+          const first = await scan(url.toString(), false);
+          await record(first, { ...where, pageName: `${where.pageName} (search "${term}")`, url: url.toString() }, 'Search box', false);
+          console.log(`  ${where.pageName}: search "${term}" -> ${first.items.length} candidate(s), ${first.lastPage || 1} page(s)`);
+          await readPages(where, first, `search "${term}", `);
         }
+        notChecked.push([name, `Searched with the page's own search box (${keywords.searchBoxTerms.join(', ')}) instead of reading all ${result.lastPage} pages. Only the fields that search box looks in were covered.`]);
+        continue;
       }
+
+      // Long list without a search box: read the next pages, up to the cap
+      await readPages(where, result, '');
     }
   });
+
+  // Read pages 2..N of a paginated list, one at a time, stopping at the cap or when pages get too slow
+  async function readPages(where: Where, firstPage: PageScan, label: string) {
+    if (firstPage.lastPage <= 1) return;
+    const name = `${where.module} > ${where.pageName}${label ? ` (${label.replace(/, $/, '')})` : ''}`;
+    const lastPage = maxPaginationPages ? Math.min(firstPage.lastPage, maxPaginationPages) : firstPage.lastPage;
+
+    for (let n = 2; n <= lastPage; n++) {
+      const url = new URL(firstPage.pageTemplate);
+      url.searchParams.set('page', String(n));
+      const started = Date.now();
+      await record(await scan(url.toString(), false), { ...where, pageName: `${where.pageName} (${label}page ${n})`, url: url.toString() }, 'Pagination', false);
+      const tookMs = Date.now() - started;
+      if (tookMs > slowPageMs) {
+        notChecked.push([name, `Stopped after page ${n} of ${firstPage.lastPage}: page took ${Math.round(tookMs / 1000)}s (limit KEYWORD_SLOW_PAGE_MS=${slowPageMs}), to avoid slowing the UAT server`]);
+        console.log(`  ${name}: stopped at page ${n}, too slow (${Math.round(tookMs / 1000)}s)`);
+        return;
+      }
+      // One page at a time with a short pause: the UAT server returned 502 under parallel load
+      await page.waitForTimeout(pauseBetweenPagesMs);
+    }
+    if (lastPage < firstPage.lastPage) {
+      notChecked.push([name, `Pages ${lastPage + 1}-${firstPage.lastPage} not read (KEYWORD_MAX_PAGINATION_PAGES=${maxPaginationPages})`]);
+    }
+  }
 
   await test.step('Explore detail / view pages linked from the tables', async () => {
     const links = [...detailLinks.values()].filter(where => !visited.has(where.url));
@@ -199,6 +226,7 @@ test('Search every page for exact and similar keywords', async ({ page, loginPag
       ['Similar keywords', keywords.similar.join(', ')],
       ['Total pages visited', checked.length],
       ['  Menu pages', checked.filter(p => p.type === 'Menu').length],
+      ['  Search box results', checked.filter(p => p.type === 'Search box').length],
       ['  Table pagination pages', checked.filter(p => p.type === 'Pagination').length],
       ['  Detail / view pages', checked.filter(p => p.type === 'Detail').length],
       ['Total modules inspected', modules.size],

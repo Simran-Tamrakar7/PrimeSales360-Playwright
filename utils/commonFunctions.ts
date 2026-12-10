@@ -244,7 +244,7 @@ function serverTableTests(list: ListTable, newPage: (page: Page) => BasePage) {
 
 // One page visited by the keyword search
 export type VisitedPage = {
-  type: 'Menu' | 'Pagination' | 'Detail';
+  type: 'Menu' | 'Search box' | 'Pagination' | 'Detail';
   module: string;
   pageName: string;
   url: string;

@@ -188,6 +188,11 @@ export class KeywordSearchPage {
     return this.page.evaluate(readPageInBrowser, { url, needles });
   }
 
+  // True when the open page has the app's own search box (a GET form field named "search")
+  async hasServerSearch() {
+    return (await this.page.locator('.app-content form:not([method="post" i]) input[name="search"]').count()) > 0;
+  }
+
   // Outline candidate text in red so it is easy to spot on screenshots
   async highlightMatches() {
     await this.page.evaluate(needles => {
@@ -205,7 +210,13 @@ export class KeywordSearchPage {
   // Save a full page screenshot as evidence
   async screenshot(path: string) {
     await this.highlightMatches();
-    await this.page.screenshot({ path, fullPage: true });
+    // Very tall pages (e.g. Outlet Displays) are too big for a full-page capture:
+    // fall back to the visible part, and never stop the whole run for a screenshot
+    try {
+      await this.page.screenshot({ path, fullPage: true });
+    } catch {
+      await this.page.screenshot({ path }).catch(() => undefined);
+    }
   }
 
   // Exact match: keyword appears as-is (case and extra spaces ignored)
