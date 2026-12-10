@@ -44,5 +44,22 @@ export class FieldSalesPage extends BasePage {
       editField: 'title',
       requiredMessages: ['The title field is required.'],
     },
+    {
+      name: 'Dynamic Messages',
+      path: '/dynamic-message',
+      nameField: 'message',
+      // Saved as "In Active" so the test message never reaches the mobile app
+      fields: { type: 'qa-auto', sub_type: 'qa-auto', status: '0' },
+      editField: 'message',
+      requiredMessages: [],
+    },
+    {
+      name: 'Outlet Category Groups',
+      path: '/outlet-category-groups',
+      nameField: 'group_name',
+      fields: { category: 'MT', sub_category: 'departmental stores', 'sub_sub_category[]': 'a' },
+      editField: 'group_name',
+      requiredMessages: [],
+    },
   ];
 }

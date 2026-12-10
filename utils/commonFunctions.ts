@@ -20,6 +20,10 @@ export function setupListCrudTests(list: SetupList, newPage: (page: Page) => Bas
       const response = await setup.submitForm();
 
       expect(response.status(), 'Empty submit should not crash the server').toBeLessThan(500);
+      if (!list.requiredMessages.length) {
+        // No known message text: any visible error message is enough
+        await expect(setup.validationMessage.first(), 'Some message should tell the user which fields are missing').toBeVisible();
+      }
       for (const message of list.requiredMessages) {
         await expect(setup.messageAlert, `Should show "${message}"`).toContainText(message);
       }
@@ -28,25 +32,32 @@ export function setupListCrudTests(list: SetupList, newPage: (page: Page) => Bas
     // Create -> edit -> delete run in order on the same record (tests in a file run in order).
     // Not "serial" mode on purpose: a failed step is reported and the next steps still run.
     test.describe('Record lifecycle', () => {
+      test.beforeEach(() => {
+        if (list.lifecycleBlocked) {
+          test.info().annotations.push({ type: 'blocked', description: list.lifecycleBlocked });
+          test.skip(true, list.lifecycleBlocked);
+        }
+      });
+
       test('Create a record and see it in the list', async ({ page }) => {
         const setup = newPage(page);
         await setup.open(list.path);
         await setup.openAddForm();
         await setup.fillForm({ [list.nameField]: recordName, ...list.fields });
+        for (const value of Object.values(list.richText ?? {})) await setup.fillRichText(value);
         const response = await setup.submitForm();
         expect(response.status(), 'Save should not return a server error').toBeLessThan(500);
 
         // Message checks are soft: a missing message is reported, but the record is still checked
         await expect.soft(setup.messageAlert, 'A success message should be shown after saving').toContainText('Success!');
         if (list.createdMessage) await expect.soft(setup.messageAlert).toContainText(list.createdMessage);
-        await setup.showAllRows();
+        await setup.showRecords(list, recordName);
         await expect(setup.row(recordName), 'New record should appear in the table').toHaveCount(1);
       });
 
       test('Edit form opens with saved values and the change is kept after reload', async ({ page }) => {
         const setup = newPage(page);
-        await setup.open(list.path);
-        await setup.showAllRows();
+        await setup.showRecords(list, recordName);
         await setup.rowAction(recordName, 'Edit');
         await expect(setup.field(list.nameField), 'Edit form should show the saved name').toHaveValue(recordName);
 
@@ -57,17 +68,17 @@ export function setupListCrudTests(list: SetupList, newPage: (page: Page) => Bas
         if (list.updatedMessage) await expect.soft(setup.messageAlert).toContainText(list.updatedMessage);
 
         // Reload and open the record again
-        await setup.open(list.path);
-        await setup.showAllRows();
-        await expect(setup.row(finalName), 'Edit should update the record, not add a new one').toHaveCount(1);
+        await setup.showRecords(list, recordName);
+        await expect(setup.row(finalName), 'Edited record should be in the list').toHaveCount(1);
+        // recordName is part of finalName, so more than one row means the edit added a copy
+        await expect(setup.row(recordName), 'Edit should update the record, not add a new one').toHaveCount(1);
         await setup.rowAction(finalName, 'Edit');
         await expect(setup.field(list.editField)).toHaveValue(editedValue);
       });
 
       test('Delete asks for confirmation and removes the record', async ({ page }) => {
         const setup = newPage(page);
-        await setup.open(list.path);
-        await setup.showAllRows();
+        await setup.showRecords(list, recordName);
         // Delete the edited record, or the original one if the edit step did not save
         const name = (await setup.row(finalName).count()) ? finalName : recordName;
         await setup.rowAction(name, 'Delete');
@@ -77,8 +88,7 @@ export function setupListCrudTests(list: SetupList, newPage: (page: Page) => Bas
         await expect(setup.confirmPopup).toContainText('Success');
         if (list.deletedMessage) await expect(setup.confirmPopup).toContainText(list.deletedMessage);
 
-        await setup.open(list.path);
-        await setup.showAllRows();
+        await setup.showRecords(list, recordName);
         await expect(setup.row(recordName), 'Deleted record should be gone after reload').toHaveCount(0);
       });
 
@@ -88,15 +98,13 @@ export function setupListCrudTests(list: SetupList, newPage: (page: Page) => Bas
       test('Clean up QA-AUTO records left by this run', async ({ page }) => {
         const setup = newPage(page);
         for (let i = 0; i < 5; i++) {
-          await setup.open(list.path);
-          await setup.showAllRows();
+          await setup.showRecords(list, recordName);
           if (!(await setup.row(recordName).count())) break;
           await setup.rowAction(recordName, 'Delete');
           await setup.confirmDelete();
           await expect(setup.confirmPopup).toContainText('Success');
         }
-        await setup.open(list.path);
-        await setup.showAllRows();
+        await setup.showRecords(list, recordName);
         await expect(setup.row(recordName), 'No QA-AUTO record of this run should remain').toHaveCount(0);
       });
     });

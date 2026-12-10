@@ -32,6 +32,11 @@ Why it is built this way:
 - Success-message checks are **soft**: a missing message is reported, but the test still checks that the record was saved.
 - Every run uses one id (`QA_RUN_ID`, set in `playwright.config.ts`) so all workers name the record the same way.
 - `submitForm()` waits for the reloaded page, and `showAllRows()` retries until the table really shows 100 rows. Without this, the test sometimes read the old page or the first 10 rows only.
+- `submitForm()` also accepts a page load sent as GET. The FAQ edit form has `method="put"`, which browsers do not support, so it is sent as a GET; waiting only for a POST made the test hang.
+- Lists paged by the server (`serverSearch: true`) are searched with their own search box (`?search=`), because the new record may not be on page 1.
+- Rich-text fields (the FAQ answer) are filled through the editor (`richText` setting), and select boxes drawn by select2 are set with `force`, because the real `<select>` is hidden.
+- A list whose delete is broken gets `lifecycleBlocked`: its create/edit/delete steps are reported as **BLOCKED** instead of creating records the test could not remove (Organization Grades, bug 13).
+- The empty-form check accepts any visible message that contains words, so a stray "×" close button is not mistaken for a message.
 
 | Module | List | Empty form | Create | Edit | Delete |
 |---|---|---|---|---|---|
@@ -41,6 +46,14 @@ Why it is built this way:
 | HR & Admin | Department Names | PASS | PASS | **FAIL** (bug 3) | PASS |
 | Field Sales | Give Away | **FAIL** (bug 2) | **FAIL** (bug 5: saved, but no message) | **FAIL** (bug 5: saved, but no message) | PASS |
 | HR & Admin | Book Category | BLOCKED (bug 1) | | | |
+| HR & Admin | Organization Grades | PASS | BLOCKED (bug 13) | BLOCKED (bug 13) | BLOCKED (bug 13) |
+| HR & Admin | Company Names | PASS | PASS | PASS | PASS |
+| HR & Admin | Company Branches | PASS | PASS | PASS | PASS |
+| HR & Admin | FAQs | PASS | PASS | PASS | PASS |
+| Field Sales | Dynamic Messages | **FAIL** (bug 11) | **FAIL** (bug 11: saved, but no message) | **FAIL** (bug 11: saved, but no message) | PASS |
+| Field Sales | Outlet Category Groups | PASS | PASS | **FAIL** (bug 12) | **FAIL** (bug 12: the original copy was left) |
+
+The last six lists were added on 2026-12-10. Result in Chrome and in Edge (same in both): 22 PASS, 5 FAIL, 4 BLOCKED. After every run the lists were checked: no QA-AUTO record was left (the one copy left by bug 12 was removed by the clean-up step, and one Organization Grade left by the first run was removed by hand through the app's own delete request).
 
 ## Search, page size, pagination and sorting (read-only)
 
@@ -99,6 +112,39 @@ Result (Chrome, 2 runs, same result): **7 PASS, 3 FAIL**. The 3 failures are bug
 
 Not tested: **Forgot password**. The "Forgot Password?" link on the login page goes to `/` (bug 9), so there is no flow to test. Session timeout is not tested either: it needs a long idle wait on UAT.
 
+## Report filters (read-only)
+
+`tests/report-filters.spec.ts` with `PageObjects/ReportFilterPage.ts`. On each report it opens the "Filter Option" card, picks a **Duration** in the select2 box the way a user does, presses **Filter**, and checks:
+- the chosen Duration is sent (`month=` in the address) and is still selected after the page reloads,
+- "Today" sends today's date (Nepal time) as both start and end; "This Fiscal Year" sends a range that includes today,
+- no server error is shown, and the filtered page loads within 30 seconds (soft check).
+
+Only light reports are used: User Leaves, Approval List (Today and This Fiscal Year) and EOD Report (Today). "This Fiscal Year" on EOD Report and Competitor Report took more than 45 seconds, and while heavier reports were being probed UAT returned **502 Bad Gateway** once and logged everyone out (bug 15). Heavy reports are left out on purpose.
+
+Result: **10 PASS** (5 in Chrome, 5 in Edge).
+
+## Export / download (read-only)
+
+`tests/exports.spec.ts` with `PageObjects/ExportPage.ts`. On Bank Names, User Leaves and EOD Report it opens the **Export** menu and downloads **Csv, Excel and Pdf**. Each file is saved in the test's own output folder, checked, and **deleted straight away**:
+- the file name has the right extension and the file is not empty,
+- Excel starts with `PK` (an .xlsx is a zip file) and PDF starts with `%PDF`,
+- the CSV's first line holds the table's column names.
+
+These exports are built in the browser from the table, so they add no load on the server. Server-side exports (e.g. "Excel Download" on stock reports) were not run, because they build large files on the shared UAT server.
+
+Result: **18 PASS** (9 in Chrome, 9 in Edge).
+
+## Usability (read-only)
+
+`tests/usability.spec.ts` with `PageObjects/UsabilityPage.ts`, on 12 light pages from every area (Dashboard, Bank Names, FAQs, Company Branches, User Leaves, Approval List, EOD Report, Give Away, Outlet Groups, Distributor Names, Excise Rate, Profile):
+- no browser console errors or script errors,
+- no request answered with HTTP 400 or higher,
+- no broken images,
+- the page loads within 10 seconds (load time is added to the report),
+- at phone size (375 px wide) the page does not scroll sideways and the mobile menu button shows.
+
+Result in Chrome and in Edge (same in both): **22 PASS, 2 FAIL**. No console errors, failed requests or broken images were found; every page loaded in under 9 seconds. The 2 failures are bug 14 (Distributor Names and Approval List are wider than a phone screen).
+
 ## Bugs found
 
 | # | Module / page | Bug | Steps | Expected | Actual | Severity |
@@ -112,16 +158,22 @@ Not tested: **Forgot password**. The "Forgot Password?" link on the login page g
 | 8 | Sidebar (all users with limited roles) | Sidebar shows pages the user cannot open | Same user: look at the sidebar and click its links | Only permitted modules and pages are shown | "Approval" is shown without any approval permission. These links return 403: `/seo/visit/summary`, `/define/shop/name`, `/set/all/area/routes`, `/define/roles`, `/define/users` | Medium |
 | 9 | Login page | "Forgot Password?" does nothing | Click "Forgot Password?" | Password reset page | The link points to `/`, which goes back to the login page | Low |
 | 10 | Profile | Password change success shown as a warning; unused template sections | Change the password on Profile | A "Success!" message | Message says "Warning! password updated successfully". The page also shows a "Your email is not confirmed" banner and template sections (Bio, Twitter, Facebook, ...) whose forms go nowhere (`action="#"`) | Low |
+| 11 | Field Sales > Setup > Dynamic Messages | No messages at all | Submit Add New empty; then add or edit a message | "required" message for the empty form; "Success!" after saving | Empty form: the page reloads with no message (nothing is saved). Add / edit: the record is saved, but no message is shown | Low |
+| 12 | Field Sales > Setup > Outlet Groups | Edit adds a new record instead of changing the old one | Click Edit on a group, change the name, Submit | The group is renamed | A second group with the new name is added and the old one stays. Same problem as the Department edit (bug 3) | High |
+| 13 | HR & Admin > Setup > Organization Grades | Delete does not work | Click Delete on a grade, then "Yes, delete it!" | Grade is deleted | "Oops... Something went wrong!". The page posts to `/grade/modify`, which returns HTTP 405; the working address is `/organization/grade/modify`. Its success text also says "Department deleted successfully." (copied from Departments) | Medium |
+| 14 | Distributor Names, Approval List (phone size) | Page is wider than a phone screen | Open the page 375 px wide | Page fits; only the table scrolls | The whole page scrolls sideways (531 px too wide on Distributor Names, 78 px on Approval List); buttons are squeezed | Low |
+| 15 | Reports (EOD, Competitor, stock reports) | Large reports are very slow and can bring UAT down | Filter EOD Report or Competitor Report by "This Fiscal Year"; open Latest Stock Report page by page | Answer within a few seconds | More than 45 seconds per request. On 2026-12-10 UAT answered 502 Bad Gateway twice: once while reports were being probed (all users were logged out) and once during an ordinary Travel Category save, which passed when repeated a minute later | Medium |
 | 5 | Field Sales > Setup > Give Away | No message after saving | Add or edit a Give Away item and submit | "Success!" message, as on other setup lists | The record is saved, but no message is shown | Low |
 
 ## Not tested yet
 
-- The other ~60 pop-up forms found by the page inventory: Sales Person, Staffs, Outlet Names, Web Users, User Roles, Company Names / Branches, FAQs (rich-text editor), Expense Type (no delete, only Mark Inactive), Organization Grades (server pagination), and more.
-- Search and page tests on the remaining list pages, and report filters (date range, company, province). Column sorting is turned off app-wide, so it cannot be tested.
-- Tabs, pop-up close and cancel behaviour, and export / download files.
+- The other ~50 pop-up forms found by the page inventory, mostly forms that touch real business data or have many linked fields: Sales Person, Staffs, Outlet Names, Web Users, Expense Type (no delete, only Mark Inactive), and more.
+- Search and page tests on the remaining list pages. Column sorting is turned off app-wide, so it cannot be tested.
+- Filters other than Duration (company, province, ASM / SE-SO) and filters on heavy reports (bug 15).
+- Server-side exports on large reports (they build big files on the shared UAT server).
+- Tabs, pop-up close and cancel behaviour.
 - Forgot password (link is broken, bug 9) and session timeout.
 - Workflows: approvals and order verification (out of the agreed scope).
-- UI checks at mobile size.
 
 ## Results report
 

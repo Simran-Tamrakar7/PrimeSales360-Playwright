@@ -92,6 +92,44 @@ export class HrAdminPage extends BasePage {
       requiredMessages: ['The department name field is required.'],
       deletedMessage: 'Department deleted successfully.',
     },
+    {
+      name: 'Organization Grades',
+      path: '/organization/grade/names',
+      nameField: 'grade_name',
+      fields: { parent_id: '11' }, // parent: Officer
+      editField: 'grade_name',
+      requiredMessages: [],
+      serverSearch: true,
+      // Checked by hand on 2026-12-10: create and edit work, Delete posts to /grade/modify (HTTP 405)
+      lifecycleBlocked: 'Delete is broken (posts to /grade/modify, HTTP 405, "Something went wrong!"), so a test record could not be removed',
+    },
+    {
+      name: 'Company Names',
+      path: '/company/names',
+      nameField: 'company_name',
+      fields: {},
+      editField: 'company_name',
+      requiredMessages: [],
+      serverSearch: true,
+    },
+    {
+      name: 'Company Branches',
+      path: '/company/branches',
+      nameField: 'branch_name',
+      fields: { in_time: '10:00', out_time: '17:30' },
+      editField: 'branch_name',
+      requiredMessages: [],
+      serverSearch: true,
+    },
+    {
+      name: 'FAQs',
+      path: '/faqs',
+      nameField: 'question',
+      fields: {},
+      richText: { answer: 'QA-AUTO answer' }, // the answer box is a rich-text editor
+      editField: 'question',
+      requiredMessages: [],
+    },
   ];
 
   // List pages for read-only search / page size / pagination tests

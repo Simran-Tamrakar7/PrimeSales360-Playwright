@@ -8,8 +8,11 @@ UI and functional test automation for the PrimeSales360 CRM (UAT: https://uat-cr
 - **Dashboard**: welcome message, sidebar, all widgets, logout.
 - **Every sidebar module**: each menu page opens by URL with the correct breadcrumb and no server error, and the sidebar menu navigation works.
 - Menu items with no URL are reported as failing tests (Collection Management, parts of Store Management and Factory).
-- **Add / edit / delete** on setup lists (Bank Names, Travel Expense Category, Travel Category, Department Names, Give Away): empty-form validation, create, edit + reload, delete with confirmation. Test records are named `QA-AUTO ...` and always cleaned up.
+- **Add / edit / delete** on setup lists (11 lists: Bank Names, Travel Expense Category, Travel Category, Department Names, Organization Grades, Company Names, Company Branches, FAQs, Give Away, Dynamic Messages, Outlet Category Groups): empty-form validation, create, edit + reload, delete with confirmation. Test records are named `QA-AUTO ...` and always cleaned up.
 - **Search, page size and pagination** on 10 list pages (read-only): search, no-match search, Show entries, Next / Previous, server-side search and `?page=2` links. Column sorting is turned off in the app, so it is reported as NOT TESTED.
+- **Report filters** (read-only): Duration filter (Today, This Fiscal Year) on light reports sends the right dates and keeps the choice.
+- **Exports** (read-only): Csv, Excel and Pdf downloads are real, non-empty files with the table's columns; each file is deleted after the check.
+- **Usability** (read-only): console errors, failed requests, broken images, load time and phone-size layout on 12 pages.
 - **Permissions**: a temporary QA-AUTO role and user check the sidebar, allowed and blocked pages (403) and password change, then are deleted. Runs in Chrome only.
 - Scope, safety rules, bugs found and what is not tested yet: [docs/E2E_TESTING.md](docs/E2E_TESTING.md).
 - **Keyword search** (separate run): finds every exact and similar occurrence of a company name across all pages, tables, pagination, dropdowns and modals, and saves one Excel report. See [docs/KEYWORD_SEARCH.md](docs/KEYWORD_SEARCH.md).
@@ -44,6 +47,9 @@ PageObjects/
   LoginPage.ts                Login locators and actions
   DashboardPage.ts            Dashboard widgets, logout, list of all menu links
   UserAccessPage.ts           User Roles, Web Users, Profile password (permission tests)
+  ReportFilterPage.ts         Duration filter on report pages
+  ExportPage.ts               Table Export menu (Csv / Excel / Pdf)
+  UsabilityPage.ts            Console errors, broken images, load time, phone layout
   KeywordSearchPage.ts        Reads page text and finds exact / similar keyword matches
   <Module>Page.ts             One file per sidebar module with its pages
 tests/
@@ -52,6 +58,9 @@ tests/
   dashboard.spec.ts           Dashboard tests
   <module>.spec.ts            One spec per module Page Object
   permissions.spec.ts         Limited QA-AUTO user: menu, 403 pages, password change
+  report-filters.spec.ts      Duration filter on light reports
+  exports.spec.ts             Export downloads, checked then deleted
+  usability.spec.ts           Console, images, load time, phone size
   keyword-search.spec.ts      Website-wide keyword search (own project, ~1 hour, capped)
 utils/
   testData.ts                 Credentials (from .env) and expected messages

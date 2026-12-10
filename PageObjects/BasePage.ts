@@ -29,6 +29,9 @@ export type SetupList = {
   createdMessage?: string;          // success text, only where it was seen in the app
   updatedMessage?: string;
   deletedMessage?: string;
+  serverSearch?: boolean;           // list is paged by the server: find records with its search box
+  richText?: Record<string, string>; // rich-text editor fields (e.g. FAQ answer): name -> value
+  lifecycleBlocked?: string;        // reason create/edit/delete cannot run (e.g. delete is broken, so records could not be removed)
 };
 
 export class BasePage {
@@ -45,6 +48,7 @@ export class BasePage {
   readonly pageSizeSelect: Locator;
   readonly tableInfo: Locator;
   readonly confirmPopup: Locator;
+  readonly validationMessage: Locator;
   readonly tableRows: Locator;
   readonly noMatchingRecords: Locator;
   readonly nextPageButton: Locator;
@@ -72,6 +76,9 @@ export class BasePage {
     // (success box has no role="alert", so the .alert class is used)
     this.messageAlert = page.locator('.alert').filter({ hasText: /Success!|Error!/ });
     this.confirmPopup = page.locator('.swal2-popup');
+    // Any visible validation / error text (page alert or message under a field)
+    this.validationMessage = page.locator('.alert, .invalid-feedback, .text-danger, label.error, span.error')
+      .filter({ visible: true }).filter({ hasText: /[A-Za-z]{3,}/ });
 
     // DataTables controls
     this.tableSearch = page.locator('.dataTables_filter input');
@@ -134,19 +141,35 @@ export class BasePage {
     for (const [name, value] of Object.entries(values)) {
       const field = this.field(name);
       const tag = await field.evaluate(el => el.tagName);
-      if (tag === 'SELECT') await field.selectOption(value);
+      // force: some lists are select2 boxes that hide the real <select>
+      if (tag === 'SELECT') await field.selectOption(value, { force: true });
       else await field.fill(value);
+    }
+  }
+
+  // Type into a rich-text editor (CKEditor 5 or 4) inside the open popup
+  async fillRichText(value: string) {
+    const editor5 = this.openModal.locator('.ck-editor__editable');
+    if (await editor5.count()) {
+      await editor5.first().fill(value);
+    } else {
+      await this.openModal.frameLocator('iframe.cke_wysiwyg_frame').locator('body').fill(value);
     }
   }
 
   // Submit the popup form, wait for the reloaded page, and return the server response.
   // (Waiting for the new page matters: otherwise the next step can act on the old page.)
+  // Most forms post the whole page; a few (e.g. FAQ edit) send the data in the background instead.
   async submitForm() {
+    const pageLoaded = this.page.waitForEvent('load', { timeout: 30000 }).catch(() => undefined);
     const [response] = await Promise.all([
-      this.page.waitForResponse(res => res.request().method() === 'POST' && res.request().resourceType() === 'document'),
-      this.page.waitForEvent('load'),
+      // any page load (also a GET: a form with method="put" is sent as GET by browsers),
+      // or a background save request
+      this.page.waitForResponse(res => res.request().resourceType() === 'document'
+        || (res.request().method() !== 'GET' && ['xhr', 'fetch'].includes(res.request().resourceType()))),
       this.submitButton.click(),
     ]);
+    if (response.request().resourceType() === 'document') await pageLoaded;
     return response;
   }
 
@@ -166,6 +189,17 @@ export class BasePage {
       await pageSize.selectOption(largest);
       await expect(this.tableInfo.first()).not.toHaveText(/ to 10 of (1[1-9]|[2-9]\d|\d{3,})/, { timeout: 1000 });
     }).toPass({ timeout: 15000 });
+  }
+
+  // Open a setup list showing the records that contain a text:
+  // server-paged lists use their search box, DataTables lists show all rows
+  async showRecords(list: SetupList, text: string) {
+    if (list.serverSearch) {
+      await this.page.goto(`${list.path}?search=${encodeURIComponent(text)}`, { waitUntil: 'load' });
+    } else {
+      await this.open(list.path);
+      await this.showAllRows();
+    }
   }
 
   // Click Edit or Delete in a record's row (some pages use links, some buttons)
