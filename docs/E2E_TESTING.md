@@ -20,7 +20,9 @@ Defined once in `utils/commonFunctions.ts` (`setupListCrudTests`). Each list's s
 
 For each list:
 
-1. **Empty form shows required field messages.** Submits the Add New form empty. The server must not return an error (500), and every required-field message must appear. Nothing is saved.
+1. **Empty form shows required field messages.** Submits the Add New form empty. The server must not return an error (500), and every required-field message must appear. Nothing is saved. Where a field is marked `required` in the page (e.g. Book Category), the browser itself stops the form and shows its own message; the test then checks that the popup stays open and the browser message is there.
+1. **Close (x) hides the popup and saves nothing.** Types a QA-AUTO name, closes the popup, reloads the list and checks no such record exists. (Added 2026-12-11.)
+1. **Reset clears what was typed and keeps the popup open.** Types a name, presses Reset, checks the field is empty and the popup is still open. Nothing is sent. (Added 2026-12-11.)
 2. **Create a record and see it in the list.** Fills the form and saves. Checks for "Success!" (plus the exact message where known) and that the record appears in the table.
 3. **Edit form opens with saved values and the change is kept after reload.** The edit form must show the saved name. Changes a field, saves, reloads, and checks that exactly one record has the new value.
 4. **Delete asks for confirmation and removes the record.** Checks for "Are you sure?", confirms, checks for "Success", reloads, and checks the record is gone. If the edit step did not save, it deletes the original record instead.
@@ -45,7 +47,7 @@ Why it is built this way:
 | HR & Admin | Travel Category | PASS | PASS | PASS | PASS |
 | HR & Admin | Department Names | PASS | PASS | **FAIL** (bug 3) | PASS |
 | Field Sales | Give Away | **FAIL** (bug 2) | **FAIL** (bug 5: saved, but no message) | **FAIL** (bug 5: saved, but no message) | PASS |
-| HR & Admin | Book Category | Not tested yet (was blocked by bug 1, fixed 2026-12-11) | | | |
+| HR & Admin | Book Category | PASS | PASS | PASS | PASS |
 | HR & Admin | Organization Grades | PASS | BLOCKED (bug 13) | BLOCKED (bug 13) | BLOCKED (bug 13) |
 | HR & Admin | Company Names | PASS | PASS | PASS | PASS |
 | HR & Admin | Company Branches | PASS | PASS | PASS | PASS |
@@ -112,6 +114,12 @@ Result (Chrome, 2 runs, same result): **7 PASS, 3 FAIL**. The 3 failures are bug
 
 Not tested: **Forgot password**. The "Forgot Password?" link on the login page goes to `/` (bug 9), so there is no flow to test. Session timeout is not tested either: it needs a long idle wait on UAT.
 
+Book Category was added on 2026-12-11, after bug 1 was fixed. Its test record has **no parent** (a top-level category, level 0), because adding a sub-category is what crashed the pages before. Result: all 7 tests pass in Chrome and Edge.
+
+Close (x) and Reset were added on 2026-12-11 for every list above: **all PASS** in Chrome and Edge (24 tests per browser).
+
+Other pop-up forms were looked at and left out on purpose, because they change data that real users see or that other records depend on: Set Holidays (attendance), Route Name (sales routes), LMS videos, Books, Requested Books, Sales Person / Staffs / Web Users (people and logins), Expense Type (has no delete, only Mark Inactive, so a test record could not be removed), Liquor Products, Excise Rate, Cheques and the stock / order forms.
+
 ## Report filters (read-only)
 
 `tests/report-filters.spec.ts` with `PageObjects/ReportFilterPage.ts`. On each report it opens the "Filter Option" card, picks a **Duration** in the select2 box the way a user does, presses **Filter**, and checks:
@@ -163,6 +171,7 @@ Result in Chrome and in Edge (same in both): **22 PASS, 2 FAIL**. No console err
 | 13 | HR & Admin > Setup > Organization Grades | Delete does not work | Click Delete on a grade, then "Yes, delete it!" | Grade is deleted | "Oops... Something went wrong!". The page posts to `/grade/modify`, which returns HTTP 405; the working address is `/organization/grade/modify`. Its success text also says "Department deleted successfully." (copied from Departments) | Medium |
 | 14 | Distributor Names, Approval List (phone size) | Page is wider than a phone screen | Open the page 375 px wide | Page fits; only the table scrolls | The whole page scrolls sideways (531 px too wide on Distributor Names, 78 px on Approval List); buttons are squeezed | Low |
 | 15 | Reports (EOD, Competitor, stock reports) | Large reports are very slow and can bring UAT down | Filter EOD Report or Competitor Report by "This Fiscal Year"; open Latest Stock Report page by page | Answer within a few seconds | More than 45 seconds per request. On 2026-12-10 UAT answered 502 Bad Gateway twice: once while reports were being probed (all users were logged out) and once during an ordinary Travel Category save, which passed when repeated a minute later | Medium |
+| 16 | HR & Admin > Virtual Library > Book Category | Wrong texts in the Add popup | Open Book Category, click Add New | Popup titled for Book Category | Title says "Add LMS" and Parent Category shows "Select video category"; Parent Category is marked * but can be left empty | Low |
 | 5 | Field Sales > Setup > Give Away | No message after saving | Add or edit a Give Away item and submit | "Success!" message, as on other setup lists | The record is saved, but no message is shown | Low |
 
 ## Not tested yet

@@ -128,6 +128,16 @@ export class HrAdminPage extends BasePage {
       editField: 'question',
       requiredMessages: [],
     },
+    {
+      name: 'Book Category',
+      path: '/book-category',
+      nameField: 'category_name',
+      // No parent on purpose: a top-level category (level 0). A sub-category crashed these pages
+      // on 2026-12-10 (bug 1, fixed on 2026-12-11), so the test does not add one.
+      fields: {},
+      editField: 'category_name',
+      requiredMessages: [],
+    },
   ];
 
   // List pages for read-only search / page size / pagination tests

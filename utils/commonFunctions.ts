@@ -17,8 +17,19 @@ export function setupListCrudTests(list: SetupList, newPage: (page: Page) => Bas
       const setup = newPage(page);
       await setup.open(list.path);
       await setup.openAddForm();
-      const response = await setup.submitForm();
 
+      // Fields marked "required" are checked by the browser itself: the form is not sent
+      // and the browser shows its own message next to the first empty field
+      const browserChecked = setup.openModal.locator('input:invalid, select:invalid, textarea:invalid');
+      if (await browserChecked.count()) {
+        await setup.submitButton.click();
+        await expect(setup.openModal, 'Popup should stay open').toBeVisible();
+        const message = await browserChecked.first().evaluate(el => (el as HTMLInputElement).validationMessage);
+        expect(message, 'Browser should say the field is required').not.toBe('');
+        return;
+      }
+
+      const response = await setup.submitForm();
       expect(response.status(), 'Empty submit should not crash the server').toBeLessThan(500);
       if (!list.requiredMessages.length) {
         // No known message text: any visible error message is enough
@@ -31,6 +42,30 @@ export function setupListCrudTests(list: SetupList, newPage: (page: Page) => Bas
 
     // Create -> edit -> delete run in order on the same record (tests in a file run in order).
     // Not "serial" mode on purpose: a failed step is reported and the next steps still run.
+    // Popup buttons that must not save anything (no record is created)
+    test('Close (x) hides the popup and saves nothing', async ({ page }) => {
+      const setup = newPage(page);
+      const closedName = `QA-AUTO Closed ${list.name} ${process.env.QA_RUN_ID}`;
+      await setup.open(list.path);
+      await setup.openAddForm();
+      await setup.fillForm({ [list.nameField]: closedName });
+      await setup.closeModalButton.click();
+      await expect(setup.openModal, 'Popup should close').toBeHidden();
+      // Reload the list: the typed record must not exist
+      await setup.showRecords(list, closedName);
+      await expect(setup.row(closedName), 'Closing the popup should not save the record').toHaveCount(0);
+    });
+
+    test('Reset clears what was typed and keeps the popup open', async ({ page }) => {
+      const setup = newPage(page);
+      await setup.open(list.path);
+      await setup.openAddForm();
+      await setup.fillForm({ [list.nameField]: `QA-AUTO Reset ${list.name}` });
+      await setup.resetButton.click();
+      await expect(setup.field(list.nameField), 'Reset should empty the field').toHaveValue('');
+      await expect(setup.openModal, 'Popup should stay open after Reset').toBeVisible();
+    });
+
     test.describe('Record lifecycle', () => {
       test.beforeEach(() => {
         if (list.lifecycleBlocked) {

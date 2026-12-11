@@ -134,6 +134,8 @@ export class BasePage {
     // Buttons only work after page scripts finish loading
     await this.page.waitForLoadState('load');
     await this.addNewButton.click();
+    // Wait until the popup has slid in, so checks inside it see its fields
+    await this.openModal.waitFor();
   }
 
   // Fill popup fields: text, textarea and select

@@ -8,7 +8,7 @@ UI and functional test automation for the PrimeSales360 CRM (UAT: https://uat-cr
 - **Dashboard**: welcome message, sidebar, all widgets, logout.
 - **Every sidebar module**: each menu page opens by URL with the correct breadcrumb and no server error, and the sidebar menu navigation works.
 - Menu items with no URL are reported as failing tests (Collection Management, parts of Store Management and Factory).
-- **Add / edit / delete** on setup lists (11 lists: Bank Names, Travel Expense Category, Travel Category, Department Names, Organization Grades, Company Names, Company Branches, FAQs, Give Away, Dynamic Messages, Outlet Category Groups): empty-form validation, create, edit + reload, delete with confirmation. Test records are named `QA-AUTO ...` and always cleaned up.
+- **Add / edit / delete** on setup lists (12 lists: Bank Names, Travel Expense Category, Travel Category, Department Names, Organization Grades, Company Names, Company Branches, FAQs, Book Category, Give Away, Dynamic Messages, Outlet Category Groups), plus pop-up Close (x) and Reset checks: empty-form validation, create, edit + reload, delete with confirmation. Test records are named `QA-AUTO ...` and always cleaned up.
 - **Search, page size and pagination** on 10 list pages (read-only): search, no-match search, Show entries, Next / Previous, server-side search and `?page=2` links. Column sorting is turned off in the app, so it is reported as NOT TESTED.
 - **Report filters** (read-only): Duration filter (Today, This Fiscal Year) on light reports sends the right dates and keeps the choice.
 - **Exports** (read-only): Csv, Excel and Pdf downloads are real, non-empty files with the table's columns; each file is deleted after the check.
