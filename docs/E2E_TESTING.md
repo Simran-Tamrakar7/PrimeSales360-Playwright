@@ -45,7 +45,7 @@ Why it is built this way:
 | HR & Admin | Travel Category | PASS | PASS | PASS | PASS |
 | HR & Admin | Department Names | PASS | PASS | **FAIL** (bug 3) | PASS |
 | Field Sales | Give Away | **FAIL** (bug 2) | **FAIL** (bug 5: saved, but no message) | **FAIL** (bug 5: saved, but no message) | PASS |
-| HR & Admin | Book Category | BLOCKED (bug 1) | | | |
+| HR & Admin | Book Category | Not tested yet (was blocked by bug 1, fixed 2026-12-11) | | | |
 | HR & Admin | Organization Grades | PASS | BLOCKED (bug 13) | BLOCKED (bug 13) | BLOCKED (bug 13) |
 | HR & Admin | Company Names | PASS | PASS | PASS | PASS |
 | HR & Admin | Company Branches | PASS | PASS | PASS | PASS |
@@ -149,7 +149,7 @@ Result in Chrome and in Edge (same in both): **22 PASS, 2 FAIL**. No console err
 
 | # | Module / page | Bug | Steps | Expected | Actual | Severity |
 |---|---|---|---|---|---|---|
-| 1 | HR & Admin > Virtual Library > Book Category, Books | Both pages crash once any category has a parent | Add a category with Parent Category = Self Help, then open Book Category or Books | Pages list the categories | HTTP 500: `Call to undefined relationship [files] on model [App\Models\VirtualLibraryCategory]` (`VirtualLibraryCategoryController.php:28`). Test category **"QA-AUTO Probe Books"** (sent as `category_name` + `parent_id=1` Self Help; the app saved it as **level 1** instead of 0) still exists. The developer was told on 2026-12-10; the fix is planned for 2026-12-11. | High |
+| 1 | HR & Admin > Virtual Library > Book Category, Books | Both pages crash once any category has a parent | Add a category with Parent Category = Self Help, then open Book Category or Books | Pages list the categories | HTTP 500: `Call to undefined relationship [files] on model [App\Models\VirtualLibraryCategory]` (`VirtualLibraryCategoryController.php:28`). Test category **"QA-AUTO Probe Books"** (sent as `category_name` + `parent_id=1` Self Help; the app saved it as **level 1** instead of 0) still exists. **Fixed by the developer on 2026-12-11**: both pages open again (checked in Chrome and Edge) and the probe category is gone. | High |
 | 2 | Field Sales > Setup > Give Away | Empty submit crashes | Add New, then Submit with no title | "The title field is required." | HTTP 500 page showing `"The title field is required." // app/Http/Controllers/GiveAwayController.php:59`. Debug output is visible, so debug mode is on. | High |
 | 3 | HR & Admin > Setup > Department Names | Edit form is empty and has the wrong title | Click Edit on any department | Form shows the department name and parent | Title says "Edit Company Name" and the fields are empty. The edit script was copied from Company Names. In a probe run, saving the edit added a new record instead of updating the original. | High |
 | 4 | Collection Management, Store Management, Factory | 8 menu items have no link | Click e.g. Collection Management > Cash | Page opens | Nothing happens (`href=""`) | Medium |
@@ -185,4 +185,4 @@ Every run writes **`test-results-report.xlsx`** next to the HTML report. It has 
 | Test Results | One row per test: browser, module, page, scenario, expected, actual, status, screenshot, trace |
 | Bug List | Failed tests, with error details |
 
-Tests skipped with a `blocked` annotation (for example Virtual Library) are reported as **BLOCKED**.
+Tests skipped with a `blocked` annotation (for example Organization Grades create/edit/delete, bug 13) are reported as **BLOCKED**.

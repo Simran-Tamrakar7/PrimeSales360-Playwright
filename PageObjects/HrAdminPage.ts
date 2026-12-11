@@ -49,10 +49,8 @@ export class HrAdminPage extends BasePage {
   ];
 
   // Pages that cannot be tested right now, with the reason
-  static readonly blocked: Record<string, string> = {
-    '/book-category': 'HTTP 500 (RelationNotFoundException [files]) since a sub-category was added on 2026-12-10; skipped on request',
-    '/virtual-library': 'HTTP 500 (RelationNotFoundException [files]) since a sub-category was added on 2026-12-10; skipped on request',
-  };
+  // Pages skipped with a reason (empty now: Virtual Library was fixed by the developer on 2026-12-11)
+  static readonly blocked: Record<string, string> = {};
 
   // Setup lists used for add / edit / delete tests (messages as seen in the app)
   static readonly setupLists: SetupList[] = [
