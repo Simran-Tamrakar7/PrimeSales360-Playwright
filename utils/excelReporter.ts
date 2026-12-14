@@ -1,4 +1,5 @@
 // Small Playwright reporter: writes every test result to test-results-report.xlsx
+import fs from 'fs';
 import ExcelJS from 'exceljs';
 import type { Reporter, TestCase, TestResult } from '@playwright/test/reporter';
 
@@ -74,8 +75,10 @@ class ExcelReporter implements Reporter {
       .forEach((r, i) => bugs.addRow([i + 1, `${r.module}: ${r.scenario}`, r.project, r.module, r.page, r.expected, r.actual, r.error, r.screenshot]));
     bugs.columns.forEach(column => (column.width = 28));
 
-    await workbook.xlsx.writeFile('test-results-report.xlsx');
-    console.log(`Excel report saved: test-results-report.xlsx (${count('PASS')} pass, ${count('FAIL')} fail)`);
+    // Saved with the other results in test-results/
+    fs.mkdirSync('test-results', { recursive: true });
+    await workbook.xlsx.writeFile('test-results/test-results-report.xlsx');
+    console.log(`Excel report saved: test-results/test-results-report.xlsx (${count('PASS')} pass, ${count('FAIL')} fail)`);
   }
 
   printsToStdio() {

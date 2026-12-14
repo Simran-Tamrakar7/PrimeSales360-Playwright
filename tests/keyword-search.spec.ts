@@ -7,8 +7,9 @@ import { keywords } from '../utils/Keyword';
 import { credentials } from '../utils/testData';
 import { saveKeywordReport, VisitedPage } from '../utils/commonFunctions';
 
-// Output: one Excel report + screenshots as evidence
-const resultsDir = 'keyword-results';
+// Output: one Excel report + screenshots as evidence, kept with the other results in test-results/
+// (Playwright empties test-results/ at the start of every run, so copy the report out to keep it)
+const resultsDir = path.join('test-results', 'keyword-results');
 const screenshotDir = path.join(resultsDir, 'screenshots');
 const reportFile = path.join(resultsDir, 'keyword-search-report.xlsx');
 

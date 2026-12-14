@@ -25,7 +25,8 @@ test.describe('Logout', () => {
   test.use(loggedOut);
 
   test('User can log out', async ({ page, loginPage, dashboardPage }) => {
-    await loginPage.loginAsValidUser(credentials.username, credentials.password);
+    // The loginPage fixture has usually logged in already; this only logs in if it has not
+    await loginPage.loginIfNeeded(credentials.username, credentials.password);
     await dashboardPage.logout();
     await expect(page).toHaveURL(/\/login/);
 

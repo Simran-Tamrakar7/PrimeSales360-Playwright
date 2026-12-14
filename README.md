@@ -4,7 +4,7 @@ UI and functional test automation for the PrimeSales360 CRM (UAT: https://uat-cr
 
 ## What is covered
 
-- **Login**: page fields, valid login, wrong credentials, empty fields, redirect when logged out.
+- **Login**: two files. `login.spec.ts` checks every login case (page fields, valid login, wrong credentials, empty fields, redirect when logged out). `quick-login.spec.ts` only logs in with the `.env` credentials, for a fast check that login works.
 - **Dashboard**: welcome message, sidebar, all widgets, logout.
 - **Every sidebar module**: each menu page opens by URL with the correct breadcrumb and no server error, and the sidebar menu navigation works.
 - Menu items with no URL are reported as failing tests (Collection Management, parts of Store Management and Factory).
@@ -54,7 +54,8 @@ PageObjects/
   <Module>Page.ts             One file per sidebar module with its pages
 tests/
   auth.setup.ts               Logs in once and saves the session
-  login.spec.ts               Login tests
+  login.spec.ts               Login tests (every scenario)
+  quick-login.spec.ts         Just logs in with the .env credentials
   dashboard.spec.ts           Dashboard tests
   <module>.spec.ts            One spec per module Page Object
   permissions.spec.ts         Limited QA-AUTO user: menu, 403 pages, password change
@@ -65,7 +66,7 @@ tests/
 utils/
   testData.ts                 Credentials (from .env) and expected messages
   commonFunctions.ts          Shared page checks, add/edit/delete tests, keyword Excel writer
-  excelReporter.ts            Writes test-results-report.xlsx (PASS/FAIL/BLOCKED/NOT TESTED + bug list)
+  excelReporter.ts            Writes test-results/test-results-report.xlsx (PASS/FAIL/BLOCKED/NOT TESTED + bug list)
   Keyword.ts                  Keywords for the keyword search (edit here only)
 docs/
   KEYWORD_SEARCH.md           How the keyword search works and how to read its report
@@ -77,6 +78,8 @@ playwright.config.ts          Chrome + Edge, headed, screenshots and traces alwa
 
 `tests/auth.setup.ts` logs in once with `LoginPage` and saves the session to `playwright/.auth/user.json`. The Chrome and Edge projects reuse that session, so protected tests start already logged in. Tests that must start logged out use `test.use(loggedOut)`.
 
+The `loginPage` fixture also logs in by itself (except in files ending `login.spec.ts`, which must start logged out). It uses `loginIfNeeded()`: if the browser is already logged in, `/login` jumps straight to the dashboard, so it does nothing. Without that check the fixture waited for a login form that never appeared, and tests such as the keyword search and logout failed before they started (fixed 2026-12-14).
+
 ## Running tests
 
 ```bash
@@ -84,6 +87,7 @@ npx playwright test                         # all tests, Chrome + Edge
 npx playwright test --headed                # headed (already the default)
 npx playwright test --ui                    # UI mode
 npx playwright test tests/login.spec.ts     # one file
+npx playwright test tests/quick-login.spec.ts --project=chromium   # quick login check
 npx playwright test --project=chromium      # Chrome only
 npx playwright test --project=edge          # Edge only
 npx playwright show-report                  # open HTML report
@@ -100,7 +104,7 @@ PLAYWRIGHT_BASE_URL=https://other-host/ npx playwright test
 
 Every test, passed or failed, gets a screenshot and a trace. Both are attached to the HTML report (`npx playwright show-report`). Open a trace with `npx playwright show-trace <path-to-trace.zip>`.
 
-Each run also writes `test-results-report.xlsx` (summary, all results, bug list). Runs use 2 workers to keep load on the UAT server low.
+Each run also writes `test-results/test-results-report.xlsx` (summary, all results, bug list), next to the screenshots and traces in `test-results/`. Playwright empties `test-results/` at the start of every run, so copy a report somewhere else to keep it. (The HTML report stays in `playwright-report/`: Playwright does not allow it inside `test-results/`.) Runs use 2 workers to keep load on the UAT server low.
 
 ## Adding a new module
 

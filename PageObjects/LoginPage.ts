@@ -35,6 +35,15 @@ export class LoginPage {
     await this.signInButton.click();
   }
 
+  // Log in only when the browser is not logged in yet.
+  // (With a saved session, /login sends the user straight to the dashboard, so there is no form to fill.)
+  async loginIfNeeded(username: string, password: string) {
+    await this.goto();
+    if (!/\/login/.test(this.page.url())) return;
+    await this.login(username, password);
+    await expect(this.page, 'Login should redirect away from /login').not.toHaveURL(/\/login/);
+  }
+
   // Login and make sure we left the login page
   async loginAsValidUser(username: string, password: string) {
     await this.goto();

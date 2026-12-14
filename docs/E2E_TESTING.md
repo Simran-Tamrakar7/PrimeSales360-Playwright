@@ -186,7 +186,7 @@ Result in Chrome and in Edge (same in both): **22 PASS, 2 FAIL**. No console err
 
 ## Results report
 
-Every run writes **`test-results-report.xlsx`** next to the HTML report. It has these sheets:
+Every run writes **`test-results/test-results-report.xlsx`** with the other results. It has these sheets:
 
 | Sheet | Contents |
 |---|---|

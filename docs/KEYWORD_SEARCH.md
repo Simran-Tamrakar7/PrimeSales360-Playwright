@@ -45,7 +45,7 @@ Anything skipped because of a limit is listed in the report's **Not Checked** sh
 
 ## Output: one Excel file
 
-`keyword-results/keyword-search-report.xlsx` has these sheets:
+`test-results/keyword-results/keyword-search-report.xlsx` has these sheets (it is kept with the other test results; Playwright empties `test-results/` at the start of every run, so copy the report out to keep it):
 
 | Sheet | Contents |
 |---|---|
@@ -57,9 +57,9 @@ Anything skipped because of a limit is listed in the report's **Not Checked** sh
 
 Each match row records: S.N., search type, keyword, module, submodule, page, actual text found, location (table, dropdown, modal, form field, tab, page content), location detail (dropdown name, modal title, tab name), row / record, whether the text was hidden on the page, why it matched, URL and screenshot.
 
-Screenshots are saved in `keyword-results/screenshots/`. Text that matched is outlined in red. The report is also attached to the HTML report (`npx playwright show-report`).
+Screenshots are saved in `test-results/keyword-results/screenshots/`. Text that matched is outlined in red. The report is also attached to the HTML report (`npx playwright show-report`).
 
-The `keyword-results/` folder is git-ignored.
+The `test-results/` folder is git-ignored.
 
 ## What is searched, step by step
 
@@ -93,7 +93,11 @@ The `keyword-results/` folder is git-ignored.
 
 Text already reported in Part 1 is not repeated in Part 2. A similar match does **not** mean it is the same company. Check the actual text and the reason.
 
-## Latest run (2026-12-10, 16 minutes)
+## Latest run (2026-12-14, 32 minutes)
+
+280 pages read (109 menu pages, 16 search-box results, 133 table pages, 22 detail pages), all accessible. **0 exact matches** for "Highland Distillery Pvt Ltd" and **1,438 similar matches**; 116 pages had no match. Fewer pages than on 2026-12-10 because more slow lists hit the slow-page stop (e.g. Factory Orders took 50 s per page). The run before this one found nothing because it failed at login before opening any page (see README, How login works).
+
+## Earlier run (2026-12-10, 16 minutes)
 
 | | |
 |---|---|
