@@ -36,6 +36,8 @@ APP_USERNAME=your_username
 APP_PASSWORD="your_password"
 ```
 
+Keep the password in double quotes. Without them, a `#` in the password and everything after it is dropped, and login fails with "These credentials do not match our records." (happened on 2026-12-14).
+
 Keep the password in quotes if it contains `#`. `.env` is git-ignored, so never commit it.
 
 ## Folder structure
