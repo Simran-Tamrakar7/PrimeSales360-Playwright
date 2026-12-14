@@ -42,7 +42,8 @@ export default defineConfig({
         storageState: authFile,
         headless: false,
         screenshot: 'on',
-        // video: 'retain-on-failure',
+        // Video of every test, passed or failed (saved in test-results/, shown in the HTML report)
+        video: 'on',
         ignoreHTTPSErrors: true,
         trace: 'on',
       },
@@ -58,7 +59,8 @@ export default defineConfig({
         storageState: authFile,
         headless: false,
         screenshot: 'on',
-        // video: 'retain-on-failure',
+        // Video of every test, passed or failed (saved in test-results/, shown in the HTML report)
+        video: 'on',
         ignoreHTTPSErrors: true,
         trace: 'on',
         actionTimeout: 5000,
@@ -67,7 +69,7 @@ export default defineConfig({
 
     // Website-wide keyword search (long run, Chrome only):
     // npx playwright test --project=keyword-search
-    // Own evidence screenshots are saved in keyword-results/, so trace is off
+    // Own evidence screenshots are saved in test-results/keyword-results/, so trace is off
     // (a trace of a one-hour run would be several GB).
     {
       name: 'keyword-search',
@@ -78,6 +80,8 @@ export default defineConfig({
         storageState: authFile,
         headless: false,
         screenshot: 'on',
+        // One video of the whole search run
+        video: 'on',
         ignoreHTTPSErrors: true,
         trace: 'off',
       },

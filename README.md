@@ -104,7 +104,7 @@ PLAYWRIGHT_BASE_URL=https://other-host/ npx playwright test
 
 ## Reports, screenshots and traces
 
-Every test, passed or failed, gets a screenshot and a trace. Both are attached to the HTML report (`npx playwright show-report`). Open a trace with `npx playwright show-trace <path-to-trace.zip>`.
+Every test, passed or failed, gets a screenshot, a trace and a **video** (`video.webm` in that test's folder under `test-results/`, also playable in the HTML report). The keyword search records one video of its whole run. Both are attached to the HTML report (`npx playwright show-report`). Open a trace with `npx playwright show-trace <path-to-trace.zip>`.
 
 Each run also writes `test-results/test-results-report.xlsx` (summary, all results, bug list), next to the screenshots and traces in `test-results/`. Playwright empties `test-results/` at the start of every run, so copy a report somewhere else to keep it. (The HTML report stays in `playwright-report/`: Playwright does not allow it inside `test-results/`.) Runs use 2 workers to keep load on the UAT server low.
 
