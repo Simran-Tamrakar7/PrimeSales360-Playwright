@@ -28,7 +28,7 @@ Microsoft Edge must be installed on the machine to run the `edge` project.
 
 ## Environment variables
 
-Copy `.env.example` to `.env` and fill in the credentials:
+Create a `.env` file in the project folder with the credentials (it is git-ignored, so it is never pushed):
 
 ```
 PLAYWRIGHT_BASE_URL=https://uat-crm.prime.com.np/
