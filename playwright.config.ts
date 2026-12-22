@@ -7,6 +7,7 @@ process.env.QA_RUN_ID ??= String(Date.now());
 
 export default defineConfig({
   testDir: './tests',
+  testMatch: ['**/*.spec.ts', '**/php_broken_test_check.ts'],
 
   timeout: 70 * 1000,
 
@@ -30,7 +31,7 @@ export default defineConfig({
     {
       name: 'setup',
       testMatch: /auth\.setup\.ts/,
-      use: { ignoreHTTPSErrors: true },
+      use: { ignoreHTTPSErrors: true, headless: false, channel: 'msedge' },
     },
 
     {

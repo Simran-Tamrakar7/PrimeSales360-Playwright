@@ -73,6 +73,7 @@ utils/
 docs/
   KEYWORD_SEARCH.md           How the keyword search works and how to read its report
   E2E_TESTING.md              E2E scope, UAT safety rules, bugs found, untested areas
+  AI_USAGE.md                 Efficient Claude Code / ChatGPT QA workflow
 playwright.config.ts          Chrome + Edge, headed, screenshots and traces always on
 ```
 
@@ -95,6 +96,32 @@ npx playwright test --project=edge          # Edge only
 npx playwright show-report                  # open HTML report
 npx playwright test --project=keyword-search   # keyword search (not part of the normal run)
 ```
+
+### HLD-8384-012 regression run
+
+The required upgrade regression spec is `tests/php_broken_test_check.ts`. It is
+included explicitly in `playwright.config.ts` because its filename is required
+to be `.ts`, not `.spec.ts`.
+
+```bash
+npx playwright test tests/php_broken_test_check.ts --project=edge
+```
+
+The Edge project is the supported execution path in restricted Windows
+environments where Playwright's bundled Chromium process returns `spawn EPERM`.
+The setup project uses installed Edge to create the shared authenticated state.
+The regression spec is read-only: it checks authentication, dashboard access,
+representative page health, console/HTTP errors, attendance summary API/table
+behavior, and empty-form validation. CRUD and permissions tests that create or
+delete records are not part of this no-data-modification regression run.
+
+### Debugging and evidence
+
+- `screenshot: 'on'`, `video: 'on'`, and `trace: 'on'` are enabled for the normal browser projects.
+- Open the HTML report with `npx playwright show-report`.
+- Open a trace with `npx playwright show-trace <path-to-trace.zip>`.
+- Test output and `test-results/test-results-report.xlsx` are regenerated on each run.
+- If bundled Chromium reports `browserType.launch: spawn EPERM`, run the targeted regression with `--project=edge` and record the environment blocker. Do not classify browser-process cleanup failures as application failures without checking the screenshot/trace and test assertion output.
 
 Run against another environment:
 
