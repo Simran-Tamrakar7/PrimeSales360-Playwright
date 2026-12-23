@@ -12,6 +12,9 @@ UI and functional test automation for the PrimeSales360 CRM (UAT: https://uat-cr
 - **Search, page size and pagination** on 10 list pages (read-only): search, no-match search, Show entries, Next / Previous, server-side search and `?page=2` links. Column sorting is turned off in the app, so it is reported as NOT TESTED.
 - **Report filters** (read-only): Duration filter (Today, This Fiscal Year) on light reports sends the right dates and keeps the choice.
 - **Exports** (read-only): Csv, Excel and Pdf downloads are real, non-empty files with the table's columns; each file is deleted after the check.
+- **Detailed Attendance** (read-only): filters, sorting, employee detail, downloads and edge cases (`detailed_attendance.spec.ts`).
+- **Attendance downloads** (read-only): Summary PDF and Print, Detail Image and PDF. Each value on screen must be readable in the file (`attendance_downloads.spec.ts`, see [Attendance downloads](#attendance-downloads)).
+- **Merge Outlets and New Outlets** (headless): menu search, filters, pages, forms, similar-outlet panel, confirmations, and create / edit / verify / delete / merge / Excel upload (`outlets.spec.ts`). Both pages hold real outlets and a merge has no undo, so every save is stopped in the browser unless it touches only `QA-AUTO` outlets the test created itself. Those are deleted after each test.
 - **Usability** (read-only): console errors, failed requests, broken images, load time and phone-size layout on 12 pages.
 - **Permissions**: a temporary QA-AUTO role and user check the sidebar, allowed and blocked pages (403) and password change, then are deleted. Runs in Chrome only.
 - Scope, safety rules, bugs found and what is not tested yet: [docs/E2E_TESTING.md](docs/E2E_TESTING.md).
@@ -51,6 +54,9 @@ PageObjects/
   UserAccessPage.ts           User Roles, Web Users, Profile password (permission tests)
   ReportFilterPage.ts         Duration filter on report pages
   ExportPage.ts               Table Export menu (Csv / Excel / Pdf)
+  detailed_attendance.ts      Detailed Attendance Reports: both tabs, downloads, PDF / picture reading
+  MergeOutletsPage.ts         Merge Duplicate Outlets: filters, groups, merge button
+  NewOutletsPage.ts           New Outlet Verification: list, form, similar-outlet panel
   UsabilityPage.ts            Console errors, broken images, load time, phone layout
   KeywordSearchPage.ts        Reads page text and finds exact / similar keyword matches
   <Module>Page.ts             One file per sidebar module with its pages
@@ -63,12 +69,20 @@ tests/
   permissions.spec.ts         Limited QA-AUTO user: menu, 403 pages, password change
   report-filters.spec.ts      Duration filter on light reports
   exports.spec.ts             Export downloads, checked then deleted
+  detailed_attendance.spec.ts Detailed Attendance page
+  attendance_downloads.spec.ts Attendance PDF / Print / Image content (settings at the top of the file)
+  app-audit.spec.ts           Every menu page: opens, lists, every filter (read-only)
+  app-forms.spec.ts           Every form: validation, values sent, Edit, Delete question (saves are stopped)
+  app-downloads.spec.ts       Every export and print, compared with the list
+  outlets.spec.ts             Merge Outlets and New Outlets (saves only QA-AUTO outlets)
   usability.spec.ts           Console, images, load time, phone size
   keyword-search.spec.ts      Website-wide keyword search (own project, ~1 hour, capped)
 utils/
   testData.ts                 Credentials (from .env) and expected messages
   commonFunctions.ts          Shared page checks, add/edit/delete tests, keyword Excel writer
   excelReporter.ts            Writes test-results/test-results-report.xlsx (PASS/FAIL/BLOCKED/NOT TESTED + bug list)
+  appPages.ts                 The 111 pages of the menu
+  auditReport.mjs             Turns the audit results into REPORT.md and coverage.xlsx
   Keyword.ts                  Keywords for the keyword search (edit here only)
 docs/
   KEYWORD_SEARCH.md           How the keyword search works and how to read its report
@@ -96,6 +110,41 @@ npx playwright test --project=edge          # Edge only
 npx playwright show-report                  # open HTML report
 npx playwright test --project=keyword-search   # keyword search (not part of the normal run)
 ```
+
+### Attendance downloads
+
+```bash
+npx playwright test tests/attendance_downloads.spec.ts --project=chromium
+```
+
+Change only `TEST_CONFIG` at the top of the file:
+
+- `true` / `false` switches a report or the filter tests on or off.
+- `employeeFilter`, `companyFilter`, `fiscalYearFilter`, `monthFilter`: a `mode` and a `value`, e.g. `{ mode: 'name', value: 'Amir' }`. One mode replaces separate all / selected switches, so two opposite choices cannot both be on. A mode and value that do not fit give one failing test that says what to fix.
+- With a fiscal year the page ignores the month, so the test does not combine them.
+
+All 359 employees take one to three hours, depending on how busy the computer is, because the page needs several seconds for each image and PDF. Use `--workers=2` or `3`: four workers ran out of memory (each PDF is about 23 MB). One employee takes about two minutes. The test keeps styles and pictures in memory; otherwise every download would load 40+ files from UAT again.
+
+The test waits until the charts stop moving before it downloads. A download in the first second shows nearly invisible dots, which would be a mistake of the test and not of the report. It also checks that every login and logout dot stands above its own date, because a chart can be complete and still wrong.
+
+An employee that cannot be checked is tried again after a reload and then reported as BLOCKED. A test with only BLOCKED or passing checks ends as *skipped*, never as passed.
+
+Results: `test-results/attendance-downloads/<browser>/REPORT.md` (summary), `checks.xlsx` (one line per employee) and the files. Copy them if you need them: the next run empties `test-results/`.
+
+`pdfjs-dist` and `@napi-rs/canvas` are used to read text positions in PDFs and pixels in pictures. A successful download alone does not show that a column was cut off.
+
+### Application audit
+
+One worker only, and not the report pages while the server problem is open: ordinary report filters went together with three UAT outages (see bug 29 in `docs/E2E_TESTING.md`). Run single pages with `-g`:
+
+```bash
+npx playwright test tests/app-audit.spec.ts --project=chromium --workers=1 -g "department/names "
+npx playwright test tests/app-forms.spec.ts --project=chromium --workers=1 -g "department/names "
+npx playwright test tests/app-downloads.spec.ts --project=chromium --workers=1 -g "department/names "
+node utils/auditReport.mjs audit-report test-results
+```
+
+Playwright empties its output folder at every start. To keep the results of several runs, give each its own `--output=<folder>` and name all folders in the last command. The report holds staff data: do not commit it.
 
 ### HLD-8384-012 regression run
 

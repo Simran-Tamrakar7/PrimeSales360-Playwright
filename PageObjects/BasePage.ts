@@ -238,6 +238,31 @@ export class BasePage {
     return item.locator(':scope > a');
   }
 
+  // Find a page with the "Search menu..." box and open it
+  async openFromMenuSearch(name: string) {
+    await this.page.goto('/home', { waitUntil: 'load' });
+    await this.page.locator('#menu-search').pressSequentially(name);
+    await this.sidebar.getByRole('link', { name, exact: true }).filter({ visible: true }).click({ timeout: 30000 });
+    await this.page.waitForLoadState('load');
+  }
+
+  // Safety net for pages with real records: requests that save data never reach the server.
+  // Lookups (POST requests that only read) must be named in `lookups`. Returns the stopped requests.
+  // `allow` may let single saves through, for tests that only touch their own QA-AUTO records.
+  async stopSaves(lookups: RegExp, allow: (path: string, body: string) => boolean = () => false) {
+    const stopped: { url: string; body: string }[] = [];
+    await this.page.route('**/*', route => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (request.method() === 'GET' || lookups.test(path)) return route.fallback();
+      const body = request.postDataBuffer()?.toString('utf8') ?? '';
+      if (allow(path, body)) return route.fallback();
+      stopped.push({ url: path, body });
+      return route.fulfill({ status: 204 }); // "no content": the browser stays on the page
+    });
+    return stopped;
+  }
+
   // Click through the sidebar menu to open a page
   async openFromMenu(menuPath: string[]) {
     // Menu toggles only work after page scripts finish loading

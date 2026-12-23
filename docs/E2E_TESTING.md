@@ -184,6 +184,22 @@ Result: **18 PASS** (9 in Chrome, 9 in Edge).
 
 Result in Chrome and in Edge (same in both): **22 PASS, 2 FAIL**. No console errors, failed requests or broken images were found; every page loaded in under 9 seconds. The 2 failures are bug 14 (Distributor Names and Approval List are wider than a phone screen).
 
+## Application audit (22 and 23 December 2026)
+
+Every page of the menu (111; 8 more menu items have no link) is listed in `utils/appPages.ts`, and a test compares that list with the live menu. Three read-only specs go through the list:
+
+| Spec | What it checks on each page |
+|---|---|
+| `app-audit.spec.ts` | Opens, script errors, search, page size, paging, every filter alone and two together, dates, refresh, Clear, return |
+| `app-forms.spec.ts` | Every form: fields, empty submit, valid submit (the request is stopped and compared with what was typed), Reset, Close, Edit, the question before Delete |
+| `app-downloads.spec.ts` | Print, CSV, Excel, PDF, Copy and server exports compared with the list; columns, rows, cut-off text |
+
+**Result: 2,815 checks: 1,677 PASS, 106 FAIL, 1,032 BLOCKED** (one FAIL line may stand for many employees in the attendance report). The figures include the outlet and attendance tests. BLOCKED means: no column to compare with, an empty list, a save on a real record, or a page left out to protect UAT.
+
+Filters were finished on 69 of 111 pages, forms on all 111, downloads on 66. SESO Areas: the submit check could not finish.
+
+**Why the runs are so careful:** UAT stopped answering three times (bug 29). So use one worker. On pages that open slowly the test tries only Today and Last 7 Days, skips "load all" ticks, and when UAT stops answering it writes a file `UAT_DOWN` and skips the rest. Even Last 7 Days was too much for Sales Visit Analytics, so do not run the report pages until the server problem is solved.
+
 ## Bugs found
 
 | # | Module / page | Bug | Steps | Expected | Actual | Severity |
@@ -204,14 +220,44 @@ Result in Chrome and in Edge (same in both): **22 PASS, 2 FAIL**. No console err
 | 15 | Reports (EOD, Competitor, stock reports) | Large reports are very slow and can bring UAT down | Filter EOD Report or Competitor Report by "This Fiscal Year"; open Latest Stock Report page by page | Answer within a few seconds | More than 45 seconds per request. On 2026-12-10 UAT answered 502 Bad Gateway twice: once while reports were being probed (all users were logged out) and once during an ordinary Travel Category save, which passed when repeated a minute later | Medium |
 | 16 | HR & Admin > Virtual Library > Book Category | Wrong texts in the Add popup | Open Book Category, click Add New | Popup titled for Book Category | Title says "Add LMS" and Parent Category shows "Select video category"; Parent Category is marked * but can be left empty | Low |
 | 5 | Field Sales > Setup > Give Away | No message after saving | Add or edit a Give Away item and submit | "Success!" message, as on other setup lists | The record is saved, but no message is shown | Low |
+| 17 | Field Sales > Setup > New Outlets | Edit form shows the wrong district and municipality | Filter by Bagmati, click Edit on the first outlet, compare District with the saved record | The saved district and municipality | The first ones in the list. The page script sets only the province. Confirmed with a QA-AUTO outlet: changing only the owner also saved another district and municipality | High |
+| 18 | Merge Outlet | Merge starts with no confirmation, even with nothing selected | Click "Merge Selected Duplicates" | A warning, or "Are you sure?" | The merge request is sent at once (the test stops it) | High |
+| 19 | New Outlets | Merge and Verify confirmations are hidden behind the side panel | Analyze & Merge, pick an outlet, "Merge into Existing Outlet" | The question can be read and clicked | The panel (z-index 9999) covers the popup (1060) | High |
+| 20 | New Outlets | Private staff data in the page source | View source, look at `data-values` on Edit | Outlet data only | Also the sales person's email, phone, PAN, device ID and leave balance | High |
+| 21 | Merge Outlet | Letters in Outlet IDs give a database error | Enter `abc`, Apply Filter | A message or no result | HTTP 500 showing the SQL Server error text and host | High |
+| 22 | Merge Outlet, New Outlets | Pradesh filter does nothing | Choose PRADESH 1, Apply Filter | Only that Pradesh | The same list as without the filter | Medium |
+| 23 | Merge Outlet | Count is wrong, and some groups hold one outlet | Merge for: Surveyor | Count equals the outlets listed, at least 2 | Count says 2 while 1 or 4 are listed | Medium |
+| 24 | Merge Outlet | Smaller problems | Open the page and its modes | - | Two "Merge for" options share one value; Outlet Name mode has no merge button although the text mentions it; an unknown ID shows an empty group | Low |
+| 25 | New Outlets | Smaller problems | Open the page; click an outlet name | - | The browser tab has no title; the details popup raises a script error (`_DT_CellIndex`) when a table is empty | Low |
+| 26 | New Outlets | Invalid values are saved | Add an outlet with contact `abc12`, ward `-5`, PAN `1` | An error for each value | "Success! Shop name added" and the values are stored (QA-AUTO outlet, deleted afterwards) | Medium |
+| 27 | New Outlets | Misleading error for an empty contact | Add an outlet without a contact number (not marked *) | Saved, or "contact is required" | "The contactnumber has already been taken." | Low |
+| 28 | New Outlets | Excel upload fails with the app's own sample file | Download Sample File, change the outlet's name, address, contact and owner, upload it | The outlet is added | HTTP 500 `Undefined array key "outlet_category"`: the sample file has no such column. Nothing is saved | High |
+| 29 | Reports (Sales Visit Analytics, Availability Report, Approval List) | One report filter seems able to stop UAT for everyone (makes bug 15 more serious) | Sales Visit Analytics, Duration = Last 7 Days, Filter | The report | No answer within 90 s, then the login page stopped answering for about 30 minutes (23 Dec 09:22, no other test running). Same after Availability Report > This Month (22 Dec 16:34) and Approval List (22 Dec 15:35), while other tests ran. Cause on the server not known | Critical |
+| 30 | Leave Balance, Approval Modify, Approval List | Two companies or two branches at once give an error | Choose two values in Company Name or Branch Name, Filter | Rows of both | Leave Balance: `Nested arrays may not be passed to whereIn method.`; the approval pages: Internal Server Error | High |
+| 31 | TADA Summary, CM DCM Tada Report | Years 2080 and 2081 crash | Choose the year, Filter | The report or an empty list | HTTP 500; TADA Summary shows debug output with the file name and line of the code | High |
+| 32 | Department Names | Edit does not show the saved name | Edit the first department | The name is filled in | The name box is empty, so saving needs the name typed again | Medium |
+| 33 | Department Names | Search does nothing | Search `zzqqxx` | An empty list | All 52 departments | Medium |
+| 34 | Distributor, Depot, Factory and Outlet Names, LC Report, All Tickets, CM DCM Tada Report | State filter does nothing | Choose each PRADESH, Filter | A different list for each | The same list for all 6 choices | Medium |
+| 35 | Approval Modify, Approval List, Leave Balance | Settlement Status goes back to "All"; on Approval Modify it also does nothing | Choose any status, Filter | Only that status, still selected | The same 6 rows for all 8 choices | Medium |
+| 36 | Approval Modify | Sub Type does not filter | Sub Type = Sick Leave, Filter | Only Sick Leave | 6 rows, 5 of another type | Medium |
+| 37 | Many lists (approvals, cheques, outlets, tickets, factory, leave) | Date From after Date To is accepted | Enter 2083-08-07 to 2083-08-01, Filter | A message or an empty list | Records are shown, without a message | Low |
+| 38 | All Tickets, Staffs, TADA, Factory Excise, Requested Books and others | Chosen filter value is not shown after filtering | Choose a value, Filter | The value stays selected | The box shows the default again, although the value was sent | Low |
+| 39 | TADA Monthly Report, TADA Summary, Factory Orders, Stock Report, User Overtime, Staffs | Empty dropdowns | Open Fiscal Year, Surveyor, Company Name, Position or Service Type | Choices | No choices | Low |
+| 40 | Staffs, Store, Add Stock, Factory Orders, User Overtime | Script errors | Open the page with the browser console | None | `$ is not defined`, `jQuery is not defined`, `_DT_CellIndex` | Low |
+| 41 | General Settings | Excel export destroys ID lists | Export > Excel, look at `user-exclude` | The list of IDs | One rounded number, because Excel reads `11069,165,...` as a number | Medium |
+| 42 | User Leaves, Leave Balance, Certificate Request, Factory Excise, Cheques, Books | PDF export is cut off on the right (Print too on Leave Balance, Certificate Request, Factory Excise) | Export > Pdf | Every column | The last columns are outside the page | Medium |
+| 43 | Detailed Attendance > Employee Detail | Login / Logout chart puts dots on the wrong date | Kartik 2083, an employee with a day without logout | Each dot above its date | Dots are placed by their order, so later ones move left (100 of 359 employees); the page shows the same | High |
+| 44 | Detailed Attendance > Employee Summary > Print | Columns are cut off | Print in Chrome, A4 | 21 columns | Total Hours, Overtime, Early-Outs, In / Out Area, Data Flags, Profile and part of the title are missing for all 359 employees | High |
+| 45 | Detailed Attendance > Employee Summary > PDF | Three rows are split over two pages | Kartik 2083, all companies | Whole rows | Three employees (pages 4/5, 5/6 and 6/7) are split | Low |
 
 ## Not tested yet
 
-- The other ~50 pop-up forms found by the page inventory, mostly forms that touch real business data or have many linked fields: Sales Person, Staffs, Outlet Names, Web Users, Expense Type (no delete, only Mark Inactive), and more.
+- New Outlets: submitting a completely empty form (BLOCKED: if it were accepted, the outlet would have no QA-AUTO name to delete it by).
+- Saving in the pop-up forms outside the setup lists. The forms themselves are checked by `app-forms.spec.ts` (open, empty and valid submit, Reset, Close, Edit, Delete question) with every save stopped in the browser: Sales Person, Staffs, Outlet Names, Web Users, Expense Type (no delete, only Mark Inactive), and more.
 - Search and page tests on the remaining list pages. Column sorting is turned off app-wide, so it cannot be tested.
-- Filters other than Duration (company, province, ASM / SE-SO) and filters on heavy reports (bug 15).
+- Filters and downloads of 42 pages, mostly reports, approvals, order pages and maps: the filter run was stopped after UAT went down for the third time (bug 29). They are BLOCKED in the audit report until the server problem is solved.
 - Server-side exports on large reports (they build big files on the shared UAT server).
-- Tabs, pop-up close and cancel behaviour.
+- Tabs.
 - Forgot password (link is broken, bug 9) and session timeout.
 - Workflows: approvals and order verification (out of the agreed scope).
 
