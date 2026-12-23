@@ -246,9 +246,10 @@ Filters were finished on 69 of 111 pages, forms on all 111, downloads on 66. SES
 | 40 | Staffs, Store, Add Stock, Factory Orders, User Overtime | Script errors | Open the page with the browser console | None | `$ is not defined`, `jQuery is not defined`, `_DT_CellIndex` | Low |
 | 41 | General Settings | Excel export destroys ID lists | Export > Excel, look at `user-exclude` | The list of IDs | One rounded number, because Excel reads `11069,165,...` as a number | Medium |
 | 42 | User Leaves, Leave Balance, Certificate Request, Factory Excise, Cheques, Books | PDF export is cut off on the right (Print too on Leave Balance, Certificate Request, Factory Excise) | Export > Pdf | Every column | The last columns are outside the page | Medium |
-| 43 | Detailed Attendance > Employee Detail | Login / Logout chart puts dots on the wrong date | Kartik 2083, an employee with a day without logout | Each dot above its date | Dots are placed by their order, so later ones move left (100 of 359 employees); the page shows the same | High |
+| 43 | Detailed Attendance > Employee Detail | Login / Logout chart puts dots on the wrong date | Kartik 2083, an employee with a day without logout | Each dot above its date | Dots are placed by their order, so later ones move left (99 of 359 employees); the page shows the same | High |
 | 44 | Detailed Attendance > Employee Summary > Print | Columns are cut off | Print in Chrome, A4 | 21 columns | Total Hours, Overtime, Early-Outs, In / Out Area, Data Flags, Profile and part of the title are missing for all 359 employees | High |
 | 45 | Detailed Attendance > Employee Summary > PDF | Three rows are split over two pages | Kartik 2083, all companies | Whole rows | Three employees (pages 4/5, 5/6 and 6/7) are split | Low |
+| 46 | Detailed Attendance > Employee Detail | Login / Logout chart leaves out times before 6 AM | Kartik 2083, an employee with a logout after midnight | A dot for every login and logout | The axis starts at 6 AM, so earlier times (e.g. 12:30 AM, 2:33 AM) have no dot; 5 of 359 employees, also on the page | Medium |
 
 ## Not tested yet
 
