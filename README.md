@@ -75,7 +75,6 @@ tests/
   app-downloads.spec.ts       Every export and print, compared with the list
   outlets.spec.ts             Merge Outlets and New Outlets (saves only QA-AUTO outlets)
   usability.spec.ts           Console, images, load time, phone size
-  php_broken_test_check.ts    PHP 8.5 / Laravel 12 regression (read-only; listed by name in the config)
   keyword-search.spec.ts      Website-wide keyword search (own project, ~1 hour, capped)
 utils/
   testData.ts                 Credentials (from .env) and expected messages
@@ -89,6 +88,13 @@ docs/
   KEYWORD_SEARCH.md           How the keyword search works and how to read its report
   E2E_TESTING.md              E2E scope, UAT safety rules, bugs found, untested areas
   AI_USAGE.md                 Efficient Claude Code / ChatGPT QA workflow
+Task Tests/                   Tests for single tasks (same repository, same config; see "Task tests")
+  tests/                      One file per task:
+    HLD-8384-012.spec.ts      PHP 8.5 / Laravel 12 regression (read-only)
+    HLD-8384-232.spec.ts      TADA Dashboard: DA eligible days next to present days (read-only)
+  PageObjects/ fixtures/ utils/  Code only one task needs; shared code stays in the root folders
+  docs/                       Result of each task: <Task ID>.md
+  results/                    Evidence of each task (ignored by Git)
 results/                      Saved evidence of earlier runs. Git ignores it: it holds staff data and login cookies
 playwright.config.ts          Chrome + Edge, headed, screenshots and traces always on
 tsconfig.json                 TypeScript settings for `npm run typecheck` and the editor (Playwright runs without it)
@@ -103,7 +109,7 @@ The `loginPage` fixture also logs in by itself (except in files ending `login.sp
 ## Running tests
 
 ```bash
-npx playwright test                         # all tests, Chrome + Edge
+npx playwright test                         # all tests: general (Chrome + Edge), task tests and keyword search
 npx playwright test --headed                # headed (already the default)
 HEADLESS=1 npx playwright test              # no browser windows (PowerShell: $env:HEADLESS='1'; npx playwright test)
 npx playwright test --ui                    # UI mode
@@ -152,23 +158,23 @@ node utils/auditReport.mjs audit-report test-results
 
 Playwright empties its output folder at every start. To keep the results of several runs, give each its own `--output=<folder>` and name all folders in the last command. The report holds staff data: do not commit it.
 
-### HLD-8384-012 regression run
+### Task tests
 
-The required upgrade regression spec is `tests/php_broken_test_check.ts`. It is
-included explicitly in `playwright.config.ts` because its filename is required
-to be `.ts`, not `.spec.ts`.
+Tests for one task live in `Task Tests/`, named by Task ID. They use this repository's `package.json`, Playwright config, login session and shared Page Objects; there is no second project or Git repository.
 
 ```bash
-npx playwright test tests/php_broken_test_check.ts --project=edge
+npx playwright test --project=task-tests                # all task tests (or: npm run test:tasks)
+npx playwright test HLD-8384-012 --project=task-tests   # one task
 ```
 
-The Edge project is the supported execution path in restricted Windows
-environments where Playwright's bundled Chromium process returns `spawn EPERM`.
-The setup project uses installed Edge to create the shared authenticated state.
-The regression spec is read-only: it checks authentication, dashboard access,
-representative page health, console/HTTP errors, attendance summary API/table
-behavior, and empty-form validation. CRUD and permissions tests that create or
-delete records are not part of this no-data-modification regression run.
+To add a task:
+
+1. Create `Task Tests/tests/<Task ID>.spec.ts`. Import shared code with `../../PageObjects/...` and `../../fixtures/testFixtures`.
+2. Put code only that task needs in `Task Tests/PageObjects`, `fixtures` or `utils`.
+3. Write the result in `Task Tests/docs/<Task ID>.md`.
+4. Keep evidence in `Task Tests/results/<Task ID>/`. Each run empties `Task Tests/results/latest-run/`, so copy out what you need. Git ignores the evidence: this repository is public, and evidence can hold staff data and login cookies.
+
+Task tests run on Edge only, because Playwright's own Chromium returns `spawn EPERM` on restricted Windows machines. `--project=chromium` and `--project=edge` run the general tests only.
 
 ### Debugging and evidence
 

@@ -10,7 +10,7 @@ const headless = process.env.HEADLESS === '1';
 
 export default defineConfig({
   testDir: './tests',
-  testMatch: ['**/*.spec.ts', '**/php_broken_test_check.ts'],
+  testMatch: ['**/*.spec.ts'],
 
   timeout: 70 * 1000,
 
@@ -64,6 +64,28 @@ export default defineConfig({
         headless,
         screenshot: 'on',
         // Video of every test, passed or failed (saved in test-results/, shown in the HTML report)
+        video: 'on',
+        ignoreHTTPSErrors: true,
+        trace: 'on',
+        actionTimeout: 5000,
+      },
+    },
+
+    // Tests for single tasks, named by Task ID (e.g. HLD-8384-012.spec.ts):
+    // npx playwright test --project=task-tests
+    // Edge, because Playwright's own Chromium is blocked on some machines (spawn EPERM).
+    {
+      name: 'task-tests',
+      testDir: './Task Tests/tests',
+      // Playwright empties this folder at the start of a run; evidence to keep goes beside it
+      outputDir: './Task Tests/results/latest-run',
+      dependencies: ['setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: 'msedge',
+        storageState: authFile,
+        headless,
+        screenshot: 'on',
         video: 'on',
         ignoreHTTPSErrors: true,
         trace: 'on',
