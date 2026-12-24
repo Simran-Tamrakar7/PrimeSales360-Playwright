@@ -51,6 +51,9 @@ class ExcelReporter implements Reporter {
   }
 
   async onEnd() {
+    // Nothing ran (e.g. --list): keep the report of the last real run
+    if (!this.rows.length) return;
+
     const workbook = new ExcelJS.Workbook();
 
     // Summary counts

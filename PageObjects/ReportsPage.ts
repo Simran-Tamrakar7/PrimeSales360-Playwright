@@ -12,7 +12,7 @@ export class ReportsPage extends BasePage {
     { menu: ['Executive Reports', 'Availability Report'], path: '/get/availability/reports', title: 'Availability Report' },
     { menu: ['Executive Reports', 'Combined Report'], path: '/combined/report', title: 'Combined Report' },
     { menu: ['Graph & Map', 'SESO Activities Map'], path: '/seo/visit/summary', title: 'SEO Visit Summary' },
-    { menu: ['Graph & Map', 'All Shop Map'], path: '/all/shop/maps', title: 'Shop Map' },
+    { menu: ['Graph & Map', 'All Shop Map'], path: '/all/shop/maps', title: 'Outlet Universe Map' },
     { menu: ['Graph & Map', 'Attendance Report'], path: '/attendance/reports', title: 'Attendance Report' },
     { menu: ['Graph & Map', 'City Attendance'], path: '/city/attendance/maps', title: 'City Attendance' },
     { menu: ['Graph & Map', 'Attendance'], path: '/se/so/report', title: 'Attendance Report' },

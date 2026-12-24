@@ -1,18 +1,13 @@
 // Every pop-up form in the menu pages: open, empty submit, valid values, Reset, Close, Edit and the question before Delete.
 // Nothing is saved: the save request is stopped in the browser and compared with what was typed. Real create / edit / delete runs
 // only on QA-AUTO records in the setup lists (hr-admin.spec.ts, field-sales.spec.ts) and QA-AUTO outlets (outlets.spec.ts).
-import fs from 'fs';
 import path from 'path';
 import { Locator, Page } from '@playwright/test';
 import { test, expect } from '../fixtures/testFixtures';
 import { AppAuditPage } from '../PageObjects/AppAuditPage';
 import { appPages } from '../utils/appPages';
+import { Result, Status, fileName, noteBlocked, outDir, saveRecord, short } from '../utils/auditResults';
 
-type Status = 'PASS' | 'FAIL' | 'BLOCKED';
-type Result = { page: string; menu: string; feature: string; filter: string; scenario: string; expected: string; actual: string; status: Status; evidence: string };
-const short = (s: string, n = 300) => (s.length > n ? s.slice(0, n) + '...' : s);
-const fileName = (s: string) => s.replace(/\W+/g, '-').replace(/^-|-$/g, '') || 'home';
-const outDir = () => { const d = path.join(test.info().project.outputDir, 'app-audit', test.info().project.name); fs.mkdirSync(path.join(d, 'records'), { recursive: true }); return d; };
 
 test.use({ headless: true, video: 'off', trace: 'off', screenshot: 'off', viewport: { width: 1366, height: 900 }, actionTimeout: 8000 });
 test.describe.configure({ mode: 'parallel', timeout: 6 * 60 * 1000 });
@@ -73,10 +68,9 @@ for (const [url, menus] of Object.entries(appPages)) {
     } catch (e) {
       await add('Forms', 'Form checks finished', 'All checks done', `Stopped: ${String(e).split('\n').filter(l => /Error|waiting for|intercepts|not visible|resolved to/.test(l)).slice(0, 4).join(' ')}`, 'BLOCKED');
     } finally {
-      fs.writeFileSync(path.join(outDir(), 'records', `form-${fileName(url)}.json`), JSON.stringify({ url, menus, results }, null, 1));
+      saveRecord('form-', url, menus, results);
     }
-    const blocked = results.filter(r => r.status === 'BLOCKED');
-    if (blocked.length) test.info().annotations.push({ type: 'blocked', description: short(blocked.map(b => `${b.feature}: ${b.scenario}. ${b.actual}`).join('; '), 600) });
+    noteBlocked(results);
     expect(results.filter(r => r.status === 'FAIL').map(r => `${r.feature}: ${r.scenario}. ${r.actual}`), 'Problems found in the forms').toEqual([]);
   });
 }

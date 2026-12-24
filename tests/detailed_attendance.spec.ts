@@ -472,7 +472,7 @@ test.describe('Detailed Attendance Reports', () => {
           if (`${y}-${pad(mo)}-${pad(dd)}` !== await da.adToBs(ad.toISOString().slice(0, 10))) problems.push(`row ${i + 1}: Nepali date ${nepali} does not match ${date}`);
           if (dd !== i + 1) problems.push(`row ${i + 1}: BS day ${dd}`);
           if (day !== ad.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })) problems.push(`row ${i + 1}: day "${day}" for ${date}`);
-          if (!['Present', 'Incomplete', 'Absent', 'Leave', 'Holiday', 'Saturday', 'Off-Day Worked'].includes(status)) problems.push(`row ${i + 1}: status "${status}"`);
+          if (!['Present', 'Incomplete', 'Absent', 'Leave', 'Half-Day Leave', 'Holiday', 'Saturday', 'Off-Day Worked'].includes(status)) problems.push(`row ${i + 1}: status "${status}"`);
           if (![login, logout].every(t => /^(-|\d{1,2}:\d{2} (AM|PM))$/.test(t))) problems.push(`row ${i + 1}: login/logout "${login}" "${logout}"`);
           if (![loginRadius, logoutRadius].every(t => /^(-|(In|Out) Area \(.+\))$/.test(t))) problems.push(`row ${i + 1}: radius "${loginRadius}" "${logoutRadius}"`);
           if (status === 'Present' && (login === '-' || logout === '-')) problems.push(`row ${i + 1}: Present without both punches`);
@@ -484,15 +484,16 @@ test.describe('Detailed Attendance Reports', () => {
         // The KPI cards should be the totals of the log
         const count = (s: string) => log.filter(r => r[3] === s).length;
         const k = d.kpis;
+        const halfDays = count('Half-Day Leave');   // half present, half leave, one working day
         const inArea = log.flatMap(r => [r[5], r[7]]).filter(t => t.startsWith('In Area')).length;
         const outArea = log.flatMap(r => [r[5], r[7]]).filter(t => t.startsWith('Out Area')).length;
         const totals = {
-          'Full Days Present = Present rows': [Number(k.full_days_present), count('Present')],
+          'Full Days Present = Present rows + half days': [Number(k.full_days_present), count('Present') + halfDays / 2],
           'Absent Days = Absent rows': [Number(k.absent_days), count('Absent')],
           'Incomplete Punches = Incomplete rows': [Number(k.incomplete_punches), count('Incomplete')],
-          'Leave Days = Leave rows': [Number(k.leave_days), count('Leave')],
+          'Leave Days = Leave rows': [Number(k.leave_days), count('Leave') + halfDays / 2],
           'Late Days = rows with late minutes': [Number(k.late_days), log.filter(r => num(r[9]) > 0).length],
-          'Working Days = Present+Incomplete+Absent+Leave rows': [Number(k.working_days), count('Present') + count('Incomplete') + count('Absent') + count('Leave')],
+          'Working Days = Present+Incomplete+Absent+Leave rows': [Number(k.working_days), count('Present') + count('Incomplete') + count('Absent') + count('Leave') + halfDays],
           'In Area = In Area punches in the log': [Number(k.in_area_punches), inArea],
           'Out Area = Out Area punches in the log': [Number(k.out_area_punches), outArea],
           'Pending Leave Days = Pending leave rows': [Number(k.pending_leave_days), log.filter(r => r[3] === 'Leave' && /pending/i.test(r[15])).length],
@@ -775,7 +776,8 @@ test.describe('Detailed Attendance Reports', () => {
         const download = page.waitForEvent('download', { timeout: 60000 }).catch(() => null);
         const [response] = await Promise.all([
           page.waitForResponse(r => r.url().includes('/detailed-reports/export'), { timeout: 60000 }),
-          da.exportToExcelButton.click(),
+          // The click waits for the server's answer, and a whole month can take longer than the usual 20 s
+          da.exportToExcelButton.click({ timeout: 60000 }),
         ]);
         if (!response.ok()) await testInfo.attach('export-error', { body: await page.screenshot(), contentType: 'image/png' });
         expect(response.status(), 'Export to Excel should not fail on the server').toBe(200);

@@ -15,3 +15,6 @@ playwright/.auth/
 keyword-results/
 test-results-report.xlsx
 audit-report/
+
+# Saved test evidence (holds staff data and login cookies: never commit)
+/results/

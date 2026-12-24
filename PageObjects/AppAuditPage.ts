@@ -37,6 +37,9 @@ export class AppAuditPage extends BasePage {
     const started = Date.now();
     const response = await this.page.goto(path, { waitUntil: 'domcontentloaded', timeout: 90000 });
     await this.settle();
+    if ([502, 503, 504].includes(response?.status() ?? 0)) throw new Error(`UAT_DOWN: HTTP ${response!.status()}`);
+    // An expired session answers with the login form, which has no filters or downloads and would look like a pass
+    if (new URL(this.page.url()).pathname === '/login') throw new Error('The session has expired: the login page opened instead');
     return { status: response?.status() ?? 0, ms: Date.now() - started };
   }
 

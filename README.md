@@ -41,8 +41,6 @@ APP_PASSWORD="your_password"
 
 Keep the password in double quotes. Without them, a `#` in the password and everything after it is dropped, and login fails with "These credentials do not match our records." (happened on 2026-12-14).
 
-Keep the password in quotes if it contains `#`. `.env` is git-ignored, so never commit it.
-
 ## Folder structure
 
 ```
@@ -57,6 +55,7 @@ PageObjects/
   detailed_attendance.ts      Detailed Attendance Reports: both tabs, downloads, PDF / picture reading
   MergeOutletsPage.ts         Merge Duplicate Outlets: filters, groups, merge button
   NewOutletsPage.ts           New Outlet Verification: list, form, similar-outlet panel
+  AppAuditPage.ts             Lists, filters and tables of any page (application audit)
   UsabilityPage.ts            Console errors, broken images, load time, phone layout
   KeywordSearchPage.ts        Reads page text and finds exact / similar keyword matches
   <Module>Page.ts             One file per sidebar module with its pages
@@ -76,19 +75,23 @@ tests/
   app-downloads.spec.ts       Every export and print, compared with the list
   outlets.spec.ts             Merge Outlets and New Outlets (saves only QA-AUTO outlets)
   usability.spec.ts           Console, images, load time, phone size
+  php_broken_test_check.ts    PHP 8.5 / Laravel 12 regression (read-only; listed by name in the config)
   keyword-search.spec.ts      Website-wide keyword search (own project, ~1 hour, capped)
 utils/
   testData.ts                 Credentials (from .env) and expected messages
   commonFunctions.ts          Shared page checks, add/edit/delete tests, keyword Excel writer
   excelReporter.ts            Writes test-results/test-results-report.xlsx (PASS/FAIL/BLOCKED/NOT TESTED + bug list)
   appPages.ts                 The 111 pages of the menu
+  auditResults.ts             Shared by the three audit specs: result records, output folder, stop when UAT is down
   auditReport.mjs             Turns the audit results into REPORT.md and coverage.xlsx
   Keyword.ts                  Keywords for the keyword search (edit here only)
 docs/
   KEYWORD_SEARCH.md           How the keyword search works and how to read its report
   E2E_TESTING.md              E2E scope, UAT safety rules, bugs found, untested areas
   AI_USAGE.md                 Efficient Claude Code / ChatGPT QA workflow
+results/                      Saved evidence of earlier runs. Git ignores it: it holds staff data and login cookies
 playwright.config.ts          Chrome + Edge, headed, screenshots and traces always on
+tsconfig.json                 TypeScript settings for `npm run typecheck` and the editor (Playwright runs without it)
 ```
 
 ## How login works
@@ -102,12 +105,15 @@ The `loginPage` fixture also logs in by itself (except in files ending `login.sp
 ```bash
 npx playwright test                         # all tests, Chrome + Edge
 npx playwright test --headed                # headed (already the default)
+HEADLESS=1 npx playwright test              # no browser windows (PowerShell: $env:HEADLESS='1'; npx playwright test)
 npx playwright test --ui                    # UI mode
 npx playwright test tests/login.spec.ts     # one file
 npx playwright test tests/quick-login.spec.ts --project=chromium   # quick login check
 npx playwright test --project=chromium      # Chrome only
 npx playwright test --project=edge          # Edge only
 npx playwright show-report                  # open HTML report
+npm run typecheck                           # find code errors without opening a browser
+npx playwright test --list --reporter=list  # list the tests without running them (keeps the last HTML report)
 npx playwright test --project=keyword-search   # keyword search (not part of the normal run)
 ```
 
@@ -135,7 +141,7 @@ Results: `test-results/attendance-downloads/<browser>/REPORT.md` (summary), `che
 
 ### Application audit
 
-One worker only, and not the report pages while the server problem is open: ordinary report filters went together with three UAT outages (see bug 29 in `docs/E2E_TESTING.md`). Run single pages with `-g`:
+One worker only: ordinary report filters went together with four UAT outages (see bug 29 in `docs/E2E_TESTING.md`), so slow pages are only tested with one-day periods. Do not raise these limits while the server problem is open. Run single pages with `-g`:
 
 ```bash
 npx playwright test tests/app-audit.spec.ts --project=chromium --workers=1 -g "department/names "

@@ -67,7 +67,6 @@ function configErrors(): string[] {
 
 const outDir = () => { const d = path.join(test.info().project.outputDir, 'attendance-downloads', test.info().project.name); fs.mkdirSync(d, { recursive: true }); return d; };
 const slug = (t: string) => t.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
-const scopeName = (s: Scope) => [s.company || 'All companies', s.fiscalYear ? `FY ${s.fiscalYear}` : '', s.month].filter(Boolean).join(', ');
 const cut = (t: string, n = 300) => (t.length > n ? t.slice(0, n) + '...' : t);
 
 function saveRecords(checks: Check[], meta: Record<string, unknown> = {}) {

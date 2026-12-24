@@ -6,7 +6,8 @@
     "test": "playwright test",
     "test:chrome": "playwright test --project=chromium",
     "test:edge": "playwright test --project=edge",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit"
   },
   "repository": {
     "type": "git",

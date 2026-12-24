@@ -5,6 +5,9 @@ import { authFile } from './utils/testData';
 // One id per run, shared by all workers (names QA-AUTO test records)
 process.env.QA_RUN_ID ??= String(Date.now());
 
+// Visible browsers by default; HEADLESS=1 hides them
+const headless = process.env.HEADLESS === '1';
+
 export default defineConfig({
   testDir: './tests',
   testMatch: ['**/*.spec.ts', '**/php_broken_test_check.ts'],
@@ -31,7 +34,7 @@ export default defineConfig({
     {
       name: 'setup',
       testMatch: /auth\.setup\.ts/,
-      use: { ignoreHTTPSErrors: true, headless: false, channel: 'msedge' },
+      use: { ignoreHTTPSErrors: true, headless, channel: 'msedge' },
     },
 
     {
@@ -41,7 +44,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         storageState: authFile,
-        headless: false,
+        headless,
         screenshot: 'on',
         // Video of every test, passed or failed (saved in test-results/, shown in the HTML report)
         video: 'on',
@@ -58,7 +61,7 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         channel: 'msedge',
         storageState: authFile,
-        headless: false,
+        headless,
         screenshot: 'on',
         // Video of every test, passed or failed (saved in test-results/, shown in the HTML report)
         video: 'on',
@@ -79,7 +82,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         storageState: authFile,
-        headless: false,
+        headless,
         screenshot: 'on',
         // One video of the whole search run
         video: 'on',

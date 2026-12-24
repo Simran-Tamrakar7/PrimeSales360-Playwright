@@ -2,14 +2,12 @@
 // Requests that would save data are stopped in the browser. Results: test-results/app-audit/<browser>/records/*.json;
 // `node utils/auditReport.mjs <output folder>` turns them into REPORT.md and coverage.xlsx.
 // Pages with their own deeper tests (Detailed Attendance, Merge Outlet, New Outlets) are opened here; their filters are tested there.
-import fs from 'fs';
 import path from 'path';
 import { test, expect } from '../fixtures/testFixtures';
 import { AppAuditPage, Field, Table } from '../PageObjects/AppAuditPage';
 import { appPages, menuWithoutPage } from '../utils/appPages';
+import { Result, Status, fileName, markUatDown, noteBlocked, outDir, saveRecord, short, uatIsDown } from '../utils/auditResults';
 
-type Status = 'PASS' | 'FAIL' | 'BLOCKED';
-type Result = { page: string; menu: string; feature: string; filter: string; scenario: string; expected: string; actual: string; status: Status; evidence: string };
 
 const deepTested: Record<string, string> = {
   '/attendance/detailed-reports': 'tests/detailed_attendance.spec.ts and tests/attendance_downloads.spec.ts',
@@ -20,7 +18,9 @@ const deepTested: Record<string, string> = {
 const tooHeavy = /^(load_all|all_shop|all_users)$/;
 // A page that needs this long to open is a big report: only short periods are tried on it. UAT went down twice on 2026-12-22
 // while bigger ones were asked for (Availability Report > This Month, Approval List)
-const HEAVY = 3000;
+const HEAVY = 2000;
+// UAT stopped answering after an ordinary filter on this page while nothing else was running (bug 29): it is only opened
+const onlyOpen = ['/sales/visit/analytics'];
 const longPeriod = 'Not run: a longer period on this slow report can take the shared UAT server down (bug 15)';
 const SLOW = 25000;   // a page slower than this gets no "every option" loop, to spare the shared UAT server (bug 15)
 
@@ -43,7 +43,6 @@ const sameValue = (cell: string, option: string) => {
 };
 const isPlaceholder = (o: { value: string; text: string }) => !o.value || /^(all|click to select|select\b.*|--.*)$/i.test(o.text) || /^(all|click to select|n\/a)$/i.test(o.value);
 const key = (r: string[]) => r.slice(1).join('|');
-const short = (s: string, n = 140) => (s.length > n ? s.slice(0, n) + '...' : s);
 const day = (d: Date) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 // A date cell as yyyymmdd, English (2026-..) or Nepali (2083-..)
 function dateOf(cell: string) {
@@ -56,8 +55,6 @@ function dateOf(cell: string) {
 test.use({ headless: true, video: 'off', trace: 'off', screenshot: 'off', viewport: { width: 1366, height: 768 } });
 test.describe.configure({ mode: 'parallel', timeout: 30 * 60 * 1000 });
 
-const outDir = () => { const d = path.join(test.info().project.outputDir, 'app-audit', test.info().project.name); fs.mkdirSync(path.join(d, 'records'), { recursive: true }); return d; };
-const fileName = (s: string) => s.replace(/\W+/g, '-').replace(/^-|-$/g, '') || 'home';
 
 test('The live menu has the same pages as the audit list', async ({ page }) => {
   const audit = new AppAuditPage(page);
@@ -70,7 +67,7 @@ test('The live menu has the same pages as the audit list', async ({ page }) => {
 
 for (const [url, menus] of Object.entries(appPages)) {
   test(`${url} (${menus[0]})`, async ({ page }) => {
-    test.skip(fs.existsSync(path.join(outDir(), 'UAT_DOWN')), 'BLOCKED: UAT stopped answering earlier in this run');
+    test.skip(uatIsDown(), 'BLOCKED: UAT stopped answering earlier in this run');
     const audit = new AppAuditPage(page), results: Result[] = [], started = Date.now();
     await audit.stopSaves(AppAuditPage.lookups);
     let shots = 0;
@@ -86,17 +83,18 @@ for (const [url, menus] of Object.entries(appPages)) {
       await add('Page', '', 'No script errors or failed requests', 'None', problems.slice(0, 4).join('; ') || 'None', problems.length ? 'FAIL' : 'PASS');
       if (opened.status === 200 && !error) {
         if (deepTested[url]) await add('Filters', 'All', 'Filters and lists', 'Tested in the page\'s own tests', `See ${deepTested[url]}`, 'BLOCKED');
+        else if (onlyOpen.includes(url)) await add('Filters', 'All', 'Use the filters', 'Only matching records', 'Not run: "Last 7 Days" on this page was followed by a UAT outage of 30 minutes (bug 29)', 'BLOCKED');
         else { await listChecks(audit, url, add); await filterChecks(audit, url, add, opened.ms > HEAVY); }
       }
     } catch (e) {
       const down = /UAT_DOWN/.test(String(e)) || (/timeout|no answer/i.test(String(e)) && !(await audit.waitForServer(3).then(() => true, () => false)));
-      if (down) fs.writeFileSync(path.join(outDir(), 'UAT_DOWN'), url);
+      if (down) markUatDown(url);
       await add('Page', '', 'Audit finished', 'All checks done', `Stopped: ${String(e).split('\n')[0]}`, 'BLOCKED');
     } finally {
-      fs.writeFileSync(path.join(outDir(), 'records', `${fileName(url)}.json`), JSON.stringify({ url, menus, seconds: Math.round((Date.now() - started) / 1000), results }, null, 1));
+      saveRecord('', url, menus, results, { seconds: Math.round((Date.now() - started) / 1000) });
     }
-    const failed = results.filter(r => r.status === 'FAIL').map(r => `${r.feature} ${r.filter}: ${r.scenario}. ${r.actual}`), blocked = results.filter(r => r.status === 'BLOCKED');
-    if (blocked.length) test.info().annotations.push({ type: 'blocked', description: `${blocked.length} checks: ${short(blocked.map(b => `${b.filter} ${b.actual}`).join('; '), 600)}` });
+    const failed = results.filter(r => r.status === 'FAIL').map(r => `${r.feature} ${r.filter}: ${r.scenario}. ${r.actual}`);
+    noteBlocked(results);
     expect(failed, 'Problems found on this page').toEqual([]);
   });
 }
@@ -166,7 +164,7 @@ async function filterChecks(audit: AppAuditPage, url: string, add: Add, heavy: b
   let base = await audit.table(), baseMs = 0, baseNote = 'page default';
   // (and lists of thousands of pages are cut down to a period first, to keep the requests light)
   if (period && (!base?.rows.length || base.pages > 300)) {
-    for (const text of heavy ? ['Last 7 Days'] : ['Last 7 Days', 'Last 30 Days']) {
+    for (const text of heavy ? ['Yesterday'] : ['Last 7 Days', 'Last 30 Days']) {
       await audit.set(period.name, period.nth, period.options.find(o => o.text === text)!.value);
       const done = await audit.apply(); baseMs = done.ms; baseNote = text;
       const error = await audit.errorText();
@@ -280,8 +278,8 @@ async function filterChecks(audit: AppAuditPage, url: string, add: Add, heavy: b
         if (!real.length) { await page.goto(startUrl, { waitUntil: 'domcontentloaded', timeout: 90000 }); await audit.settle(); continue; }
       }
       if (heavy && f.name === 'fiscal_year') { await add('Filters', label, 'Choose a year', 'Records of that year', longPeriod, 'BLOCKED'); continue; }
-      if (f === period && heavy) await add('Filters', label, 'This Month / Last Month', 'Records of that period', longPeriod, 'BLOCKED');
-      if (f === period) tries = (heavy ? ['Today', 'Last 7 Days'] : ['Today', 'Last 7 Days', 'This Month', 'Last Month']).map(t => real.find(o => o.text === t)!).filter(o => o && baseMs < SLOW);
+      if (f === period && heavy) await add('Filters', label, 'Last 7 Days / This Month / Last Month', 'Records of that period', longPeriod, 'BLOCKED');
+      if (f === period) tries = (heavy ? ['Today', 'Yesterday'] : ['Today', 'Last 7 Days', 'This Month', 'Last Month']).map(t => real.find(o => o.text === t)!).filter(o => o && baseMs < SLOW);
       else {
         const columns = columnsFor(f, base), listed = real.filter(o => base?.rows.some(r => columns.some(c => sameValue(r[c] ?? '', o.text))));
         const partly = listed.find(o => base!.rows.some(r => !columns.some(c => sameValue(r[c] ?? '', o.text)))) ?? listed[0];
@@ -323,9 +321,9 @@ async function filterChecks(audit: AppAuditPage, url: string, add: Add, heavy: b
 
   // Own dates (duration "Of duration"): 1 to 7 Mangsir 2083 = 17 to 23 November 2026, then the same dates turned around
   const own = period?.options.find(o => /^of duration$/i.test(o.text)), from = audit.filterForm.locator('[name=nep_from_date]'), to = audit.filterForm.locator('[name=nep_to_date]');
-  if (period && own && (await from.count()) && baseMs < SLOW) {
+  if (period && own && heavy) await add('Filters', 'Date From + Date To', 'Own dates', 'Only records of these days', longPeriod, 'BLOCKED');
+  else if (period && own && (await from.count()) && baseMs < SLOW) {
     for (const [a, b] of [['2083-08-01', '2083-08-07'], ['2083-08-07', '2083-08-01']]) {
-      if (heavy && a > b) { await add('Filters', 'Date From + Date To', 'Date From is after Date To', 'A message or an empty list', 'Not run: other pages answer this with the full list, which can take the shared UAT server down on this slow report (bug 15)', 'BLOCKED'); break; }
       await audit.set(period.name, period.nth, own.value);
       await audit.setDate(from.first(), a); await audit.setDate(to.first(), b);
       const done = await audit.apply(), error = await audit.errorText() || (done.status >= 400 ? `HTTP ${done.status}` : ''), t = await audit.table(), right = a < b;

@@ -8,6 +8,7 @@ import { test, expect } from '../fixtures/testFixtures';
 import { AppAuditPage, Table } from '../PageObjects/AppAuditPage';
 import { DetailedAttendancePage } from '../PageObjects/detailed_attendance';
 import { appPages } from '../utils/appPages';
+import { Result, Status, fileName, markUatDown, noteBlocked, outDir, saveRecord, short, uatIsDown } from '../utils/auditResults';
 
 // Reads the list without the columns the page hides on purpose (class "notexport"); a second heading line inside the list is exported too
 async function readList(audit: AppAuditPage) {
@@ -17,14 +18,9 @@ async function readList(audit: AppAuditPage) {
   return { ...table, headers: table.headers.map(h => (hidden.some(x => plain(x) === plain(h)) ? '' : h)), lines: table.rows.length + extra };
 }
 
-type Status = 'PASS' | 'FAIL' | 'BLOCKED';
-type Result = { page: string; menu: string; feature: string; filter: string; scenario: string; expected: string; actual: string; status: Status; evidence: string };
-const short = (s: string, n = 300) => (s.length > n ? s.slice(0, n) + '...' : s);
-const fileName = (s: string) => s.replace(/\W+/g, '-').replace(/^-|-$/g, '') || 'home';
 const plain = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9ऀ-ॿ]+/g, '');
 // 1,390.00 on screen is 1390 in Excel
 const value = (s: unknown) => { const t = String(s ?? '').trim(); return /^-?\d{1,3}(,\d{2,3})*(\.\d+)?$|^-?\d+(\.\d+)?$/.test(t) ? `n${Number(t.replace(/,/g, ''))}` : plain(t); };
-const outDir = () => { const d = path.join(test.info().project.outputDir, 'app-audit', test.info().project.name); fs.mkdirSync(path.join(d, 'records'), { recursive: true }); fs.mkdirSync(path.join(d, 'files'), { recursive: true }); return d; };
 // Exports over the whole database: they build very large files on the shared UAT server (bug 15)
 const tooHeavy: Record<string, string> = { '/define/shop/name': 'exports every outlet', '/stock/report': 'has no period filter: exports the latest stock of every outlet' };
 
@@ -67,7 +63,7 @@ function compare(rows: string[][], table: Table): { ok: boolean | null; text: st
 for (const [url, menus] of Object.entries(appPages)) {
   if (url === '/attendance/detailed-reports') continue;
   test(`Downloads on ${url} (${menus[0]})`, async ({ page }) => {
-    test.skip(fs.existsSync(path.join(outDir(), 'UAT_DOWN')), 'BLOCKED: UAT stopped answering earlier in this run');
+    test.skip(uatIsDown(), 'BLOCKED: UAT stopped answering earlier in this run');
     const audit = new AppAuditPage(page), results: Result[] = [];
     await audit.stopSaves(AppAuditPage.lookups);
     // Keep the print view open and silent, so it can be read
@@ -76,7 +72,8 @@ for (const [url, menus] of Object.entries(appPages)) {
     const add = (feature: string, scenario: string, expected: string, actual: string, status: Status, evidence = '') => { results.push({ page: url, menu: menus.join('; '), feature, filter, scenario, expected, actual: short(actual), status, evidence }); };
     const keep = async (d: Download) => { const f = path.join(outDir(), 'files', `${fileName(url)}-${d.suggestedFilename().replace(/[^\w.-]+/g, '_').slice(-60)}`); await d.saveAs(f); await d.delete(); return f; };
     try {
-      await audit.visit(url);
+      // On a slow report every request is kept to one day, and an export without a period is not started (bug 29)
+      const heavy = (await audit.visit(url)).ms > 2000;
       const listed = await page.locator('.app-content .dt-buttons button, .app-content button, .app-content a').filter({ visible: true }).evaluateAll(els => els.map(e => (e as HTMLElement).innerText.trim()).filter(t => /excel|export|csv|pdf|print|download|share table|copy/i.test(t)));
       const inForm = (await audit.filterForm.count()) ? await audit.filterForm.locator('button, [name=excel_download]').evaluateAll(els => els.map(e => (e.textContent ?? '').trim() || (e as HTMLInputElement).name)) : [];
       if (!listed.length && !inForm.some(t => /excel|export/i.test(t))) { add('Downloads', 'Download options', 'Listed', 'The page offers no download or print', 'PASS'); return; }
@@ -85,7 +82,7 @@ for (const [url, menus] of Object.entries(appPages)) {
       // Reports show only today by default: choose a period with records
       let table = await readList(audit);
       const period = (await audit.fields()).find(f => /^(month|duration_id)$/.test(f.name) && f.options.some(o => o.text === 'Last 7 Days'));
-      if (!table?.rows.length && period) for (const text of ['Yesterday', 'Last 7 Days']) {
+      if (period && (heavy || !table?.rows.length) && url !== '/sales/visit/analytics') for (const text of heavy ? ['Yesterday'] : ['Yesterday', 'Last 7 Days']) {
         await audit.set(period.name, period.nth, period.options.find(o => o.text === text)!.value); await audit.apply(); table = await readList(audit); filter = `${period.label || 'Duration'}: ${text}`;
         if (table?.rows.length) break;
       }
@@ -136,6 +133,7 @@ for (const [url, menus] of Object.entries(appPages)) {
       const seen = new Set<string>();
       for (let i = 0; i < names.length; i++) {
         const name = names[i]; if (!name || seen.has(name)) continue; seen.add(name);
+        if (heavy && !filter && !/sample/i.test(name)) { add('Downloads', name, 'File equals the list', 'Not run: this slow page has no period filter, so the export could cover the whole database and take the shared UAT server down (bug 29)', 'BLOCKED'); continue; }
         if (tooHeavy[url]) { add('Downloads', name, 'File equals the list', `Not run: it ${tooHeavy[url]} on the shared UAT server (bug 15)`, 'BLOCKED'); continue; }
         try {
           const [d] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), server.nth(i).evaluate((b: HTMLElement) => b.click())]), file = await keep(d), size = fs.statSync(file).size;
@@ -154,13 +152,12 @@ for (const [url, menus] of Object.entries(appPages)) {
         }
       }
     } catch (e) {
-      if (/timeout/i.test(String(e)) && !(await audit.waitForServer(3).then(() => true, () => false))) fs.writeFileSync(path.join(outDir(), 'UAT_DOWN'), url);
+      if (/UAT_DOWN/.test(String(e)) || /timeout/i.test(String(e)) && !(await audit.waitForServer(3).then(() => true, () => false))) markUatDown(url);
       add('Downloads', 'Download checks finished', 'All checks done', `Stopped: ${String(e).split('\n')[0]}`, 'BLOCKED');
     } finally {
-      fs.writeFileSync(path.join(outDir(), 'records', `download-${fileName(url)}.json`), JSON.stringify({ url, menus, results }, null, 1));
+      saveRecord('download-', url, menus, results);
     }
-    const blocked = results.filter(r => r.status === 'BLOCKED');
-    if (blocked.length) test.info().annotations.push({ type: 'blocked', description: short(blocked.map(b => `${b.scenario}: ${b.actual}`).join('; '), 600) });
+    noteBlocked(results);
     expect(results.filter(r => r.status === 'FAIL').map(r => `${r.scenario}: ${r.actual}`), 'Problems found in the downloads').toEqual([]);
   });
 }
