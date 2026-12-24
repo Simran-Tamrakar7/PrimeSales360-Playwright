@@ -8,7 +8,7 @@ correctness and evidence quality.
 State the exact goal, files or test command in scope, safety constraints, and
 the required output. Ask for concise results. Example:
 
-> Run `tests/php_broken_test_check.ts` on Edge, report only pass/fail/blocked,
+> Run `HLD-8384-012.spec.ts` (`--project=task-tests`), report only pass/fail/blocked,
 > console/API errors, and evidence paths. Do not change application code or data.
 
 ## Reuse repository context

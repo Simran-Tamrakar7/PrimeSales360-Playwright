@@ -6,6 +6,7 @@
     "test": "playwright test",
     "test:chrome": "playwright test --project=chromium",
     "test:edge": "playwright test --project=edge",
+    "test:tasks": "playwright test --project=task-tests",
     "report": "playwright show-report",
     "typecheck": "tsc --noEmit"
   },

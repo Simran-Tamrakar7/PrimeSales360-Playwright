@@ -1,7 +1,7 @@
-import { test, expect } from '../fixtures/testFixtures';
-import { BasePage } from '../PageObjects/BasePage';
-import { DetailedAttendancePage } from '../PageObjects/detailed_attendance';
-import { UsabilityPage } from '../PageObjects/UsabilityPage';
+import { test, expect } from '../../fixtures/testFixtures';
+import { BasePage } from '../../PageObjects/BasePage';
+import { DetailedAttendancePage } from '../../PageObjects/detailed_attendance';
+import { UsabilityPage } from '../../PageObjects/UsabilityPage';
 
 // Upgrade regression smoke checks. These are intentionally read-only: CRUD mutation
 // coverage remains in the existing module specs and is not run from this file.

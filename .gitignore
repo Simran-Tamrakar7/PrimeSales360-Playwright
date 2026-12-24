@@ -18,3 +18,5 @@ audit-report/
 
 # Saved test evidence (holds staff data and login cookies: never commit)
 /results/
+/Task Tests/results/*
+!/Task Tests/results/.gitkeep

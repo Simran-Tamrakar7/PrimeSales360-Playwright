@@ -2,36 +2,7 @@
 
 This file records what the end-to-end suite tests, the safety rules agreed for the UAT environment, the bugs found, and what is still untested. Update it whenever tests are added.
 
-## HLD-8384-012 – PHP 8.5 / Laravel 12 regression run (2026-12-22)
-
-The upgrade is treated as complete; this work checks for broken existing
-functionality only. The required read-only regression spec is
-`tests/php_broken_test_check.ts` and reuses the existing Page Objects. It covers
-authenticated dashboard access, representative page loading, browser console
-and HTTP response collection, attendance summary API/table behavior, and safe
-empty-form validation.
-
-### Actual execution
-
-| Run | Result | Notes |
-|---|---|---|
-| `npx playwright test tests/php_broken_test_check.ts --project=edge` | **5 passed** | Setup authentication plus all four regression checks passed. No console errors, failed responses, broken images, or attendance API assertion failures were observed by the spec. |
-| `npx playwright test tests/php_broken_test_check.ts --project=chromium` | **Blocked** | Bundled Chromium cannot start in this managed Windows environment: `browserType.launch: spawn EPERM`. |
-| Existing read-only batch: usability, report filters, exports on Edge | **1 passed, 38 harness-reported failures** | The application checks reached the site, but Playwright marked tests failed during `browserContext.close` because the configured video/trace child process returned `spawn EPERM`. One application assertion also reproduced the known Distributor Names mobile overflow of 531px. |
-
-The reliable upgrade regression result is therefore **PASS on the supported Edge
-path** and **BLOCKED for bundled Chromium**. No backend code or production data
-was changed. Existing CRUD/permissions suites were not run because they create,
-edit, delete, or change test accounts.
-
-### Environment workaround
-
-The setup project uses installed Edge (`channel: 'msedge'`) so authentication can
-run where bundled Chromium is blocked. The normal Chromium project remains
-available for machines that permit the bundled browser. The regression spec
-disables video and trace only for its own run because those artifact processes
-also trigger the managed-environment `spawn EPERM`; screenshots and HTML/Excel
-results remain available from the configured suite runs.
+Results of single tasks (Task IDs such as HLD-8384-012) are in [`Task Tests/docs/`](../Task%20Tests/docs/).
 
 ## Safety rules (agreed 2026-12-10)
 
