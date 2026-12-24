@@ -89,7 +89,9 @@ docs/
   E2E_TESTING.md              E2E scope, UAT safety rules, bugs found, untested areas
   AI_USAGE.md                 Efficient Claude Code / ChatGPT QA workflow
 Task Tests/                   Tests for single tasks (same repository, same config; see "Task tests")
-  tests/                      One file per task: HLD-8384-012.spec.ts (PHP 8.5 / Laravel 12 regression, read-only)
+  tests/                      One file per task:
+    HLD-8384-012.spec.ts      PHP 8.5 / Laravel 12 regression (read-only)
+    HLD-8384-232.spec.ts      TADA Dashboard: DA eligible days next to present days (read-only)
   PageObjects/ fixtures/ utils/  Code only one task needs; shared code stays in the root folders
   docs/                       Result of each task: <Task ID>.md
   results/                    Evidence of each task (ignored by Git)
