@@ -94,7 +94,7 @@ Task Tests/                   Tests for single tasks (same repository, same conf
     HLD-8384-232.spec.ts      TADA Dashboard: DA eligible days next to present days (read-only)
   PageObjects/ fixtures/ utils/  Code only one task needs; shared code stays in the root folders
   docs/                       Result of each task: <Task ID>.md
-  results/                    Evidence of each task (ignored by Git)
+  results/                    Evidence of each task (ignored by Git, except HLD-8384-240: masked)
 results/                      Saved evidence of earlier runs. Git ignores it: it holds staff data and login cookies
 playwright.config.ts          Chrome + Edge, headed, screenshots and traces always on
 tsconfig.json                 TypeScript settings for `npm run typecheck` and the editor (Playwright runs without it)
@@ -172,7 +172,7 @@ To add a task:
 1. Create `Task Tests/tests/<Task ID>.spec.ts`. Import shared code with `../../PageObjects/...` and `../../fixtures/testFixtures`.
 2. Put code only that task needs in `Task Tests/PageObjects`, `fixtures` or `utils`.
 3. Write the result in `Task Tests/docs/<Task ID>.md`.
-4. Keep evidence in `Task Tests/results/<Task ID>/`. Each run empties `Task Tests/results/latest-run/`, so copy out what you need. Git ignores the evidence: this repository is public, and evidence can hold staff data and login cookies.
+4. Keep evidence in `Task Tests/results/<Task ID>/`. Each run empties `Task Tests/results/latest-run/`, so copy out what you need. Git ignores the evidence: this repository is public, and evidence can hold staff data and login cookies. To share the evidence of one task, first mask personal data in it, then add an exception for its folder in `.gitignore` (done for `HLD-8384-240`).
 
 Task tests run on Edge only, because Playwright's own Chromium returns `spawn EPERM` on restricted Windows machines. `--project=chromium` and `--project=edge` run the general tests only.
 

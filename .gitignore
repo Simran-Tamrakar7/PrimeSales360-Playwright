@@ -20,3 +20,4 @@ audit-report/
 /results/
 /Task Tests/results/*
 !/Task Tests/results/.gitkeep
+!/Task Tests/results/HLD-8384-240/
