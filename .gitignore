@@ -20,4 +20,15 @@ audit-report/
 /results/
 /Task Tests/results/*
 !/Task Tests/results/.gitkeep
-!/Task Tests/results/HLD-8384-240/
+
+# Evidence inside task folders (TASK-ID_Task_Title): may hold personal data
+/Task Tests/*/Evidence/
+/Task Tests/*/Test-Execution/Passed/
+/Task Tests/*/Test-Execution/Failed/
+/Task Tests/*/Test-Execution/Blocked/
+# Masked, so it may be shared
+!/Task Tests/HLD-8384-240_Verify_Unverified_Outlet_Creation/Evidence/
+!/Task Tests/HLD-8384-240_Verify_Unverified_Outlet_Creation/Test-Execution/*/
+
+# Word lock files
+~$*

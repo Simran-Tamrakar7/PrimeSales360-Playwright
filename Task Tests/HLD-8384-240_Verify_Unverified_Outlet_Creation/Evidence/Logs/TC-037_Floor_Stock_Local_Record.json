@@ -1,0 +1,15 @@
+{
+ "note": "Row in tblorderlist after saving Floor Stock on verified outlet 443597, before sync. Phone number and owner left out. Quantities of 0 left out. After the sync, server_id became 2175732.",
+ "id": 1,
+ "server_id": "0",
+ "AUTOID": 949,
+ "SERVERID": 443597,
+ "shopname": "Ashish Shop Testing",
+ "address": "Kathmandu",
+ "ORDERTYPE": "STOCK",
+ "HIGHL_F": 1,
+ "provinceid": 3,
+ "districtid": 10,
+ "minicipalityid": 4323,
+ "currentdate": "2026-12-28 17:00"
+}

@@ -88,13 +88,16 @@ docs/
   KEYWORD_SEARCH.md           How the keyword search works and how to read its report
   E2E_TESTING.md              E2E scope, UAT safety rules, bugs found, untested areas
   AI_USAGE.md                 Efficient Claude Code / ChatGPT QA workflow
+  QA_TASK_STANDARD.md         The standard every new QA task follows
 Task Tests/                   Tests for single tasks (same repository, same config; see "Task tests")
   tests/                      One file per task:
     HLD-8384-012.spec.ts      PHP 8.5 / Laravel 12 regression (read-only)
     HLD-8384-232.spec.ts      TADA Dashboard: DA eligible days next to present days (read-only)
   PageObjects/ fixtures/ utils/  Code only one task needs; shared code stays in the root folders
-  docs/                       Result of each task: <Task ID>.md
-  results/                    Evidence of each task (ignored by Git, except HLD-8384-240: masked)
+  README.md                   List of all tasks, their status and reports
+  <TASK-ID_Task_Title>/       New tasks: test cases, data, evidence and reports in one folder
+  docs/                       Results of the tasks done before the standard: <Task ID>.md
+  results/                    Evidence of those tasks (ignored by Git)
 results/                      Saved evidence of earlier runs. Git ignores it: it holds staff data and login cookies
 playwright.config.ts          Chrome + Edge, headed, screenshots and traces always on
 tsconfig.json                 TypeScript settings for `npm run typecheck` and the editor (Playwright runs without it)
@@ -171,8 +174,10 @@ To add a task:
 
 1. Create `Task Tests/tests/<Task ID>.spec.ts`. Import shared code with `../../PageObjects/...` and `../../fixtures/testFixtures`.
 2. Put code only that task needs in `Task Tests/PageObjects`, `fixtures` or `utils`.
-3. Write the result in `Task Tests/docs/<Task ID>.md`.
-4. Keep evidence in `Task Tests/results/<Task ID>/`. Each run empties `Task Tests/results/latest-run/`, so copy out what you need. Git ignores the evidence: this repository is public, and evidence can hold staff data and login cookies. To share the evidence of one task, first mask personal data in it, then add an exception for its folder in `.gitignore` (done for `HLD-8384-240`).
+3. Put test cases, test data, evidence and reports in `Task Tests/<TASK-ID_Task_Title>/`, as described in [Task Tests/README.md](Task%20Tests/README.md), and add the task to its table. One folder per task keeps its files together. The full rules are in [docs/QA_TASK_STANDARD.md](docs/QA_TASK_STANDARD.md).
+4. Each run empties `Task Tests/results/latest-run/`, so copy the evidence you need into the task's `Evidence/` folder. Git ignores evidence: this repository is public, and evidence can hold staff data and login cookies. To share it, mask personal data first, then add an exception in `.gitignore` (done for `HLD-8384-240`).
+
+Tasks done before this standard keep their result in `Task Tests/docs/` and their evidence in `Task Tests/results/<Task ID>/`.
 
 Task tests run on Edge only, because Playwright's own Chromium returns `spawn EPERM` on restricted Windows machines. `--project=chromium` and `--project=edge` run the general tests only.
 

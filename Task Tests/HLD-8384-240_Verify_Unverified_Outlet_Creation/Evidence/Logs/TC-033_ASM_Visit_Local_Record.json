@@ -1,0 +1,2 @@
+{"note":"Row in tblasmvisit after saving an ASM Visit offline on verified outlet 443597 (app outlet row: id 949, server_id 443597). Phone number left out. The row was removed by restoring a backup before reconnecting; it was never sent to UAT.",
+ "id":1,"server_id":"0","AUTOID":949,"SERVERID":0,"shopname":"Ashish Shop Testing","address":"Kathmandu","provinceid":3,"districtid":10,"minicipalityid":4323,"currentdate":"2026-12-28 12:10","ASMREMARKS":"QA offline test HLD-8384-240"}
