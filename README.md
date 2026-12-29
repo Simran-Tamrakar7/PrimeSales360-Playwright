@@ -2,6 +2,8 @@
 
 UI and functional test automation for the PrimeSales360 CRM (UAT: https://uat-crm.prime.com.np/), written in TypeScript with Playwright and the Page Object Model.
 
+New on this project? Start with [docs/HANDOVER.md](docs/HANDOVER.md).
+
 ## What is covered
 
 - **Login**: two files. `login.spec.ts` checks every login case (page fields, valid login, wrong credentials, empty fields, redirect when logged out). `quick-login.spec.ts` only logs in with the `.env` credentials, for a fast check that login works.
@@ -89,6 +91,7 @@ docs/
   E2E_TESTING.md              E2E scope, UAT safety rules, bugs found, untested areas
   AI_USAGE.md                 Efficient Claude Code / ChatGPT QA workflow
   QA_TASK_STANDARD.md         The standard every new QA task follows
+  HANDOVER.md                 Start here when you take over: current state, next steps, rules
 Task Tests/                   Tests for single tasks (same repository, same config; see "Task tests")
   tests/                      One file per task:
     HLD-8384-012.spec.ts      PHP 8.5 / Laravel 12 regression (read-only)
